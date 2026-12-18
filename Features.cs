@@ -23,14 +23,14 @@ public static partial class Online {
   if(Engine.Sha(path)==p.Hash)return path;
   File.Delete(path);throw new Exception("다운로드한 파일의 SHA-256이 다릅니다.");
  }
- public static async Task<Package?> ManagerRelease(){
-  var seed=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.3","0.2.3","SJ-Manager-v0.2.3-OBS33-win64.zip","","");
-  try{
-   var p=(await Releases([seed])).Single();
-   if(p.Limited)throw new Exception("확인 가능한 매니저 정식판이 없습니다.");return p.Version==seed.Version?null:p;
-  }catch(System.Net.Http.HttpRequestException ex)when(ex.StatusCode==HttpStatusCode.NotFound){
-   throw new Exception("SJ-Manager의 공개 업데이트 저장소가 아직 없습니다. 현재 로컬 개발판입니다.");
-  }
+ public static void CheckDeck(string path,Package p){
+  if(p.Name!="SJ-Controller Pro"||Engine.Sha(path)!=p.Hash)throw new InvalidDataException("Stream Deck 파일 검증 실패");
+  using var zip=ZipFile.OpenRead(path);
+  using var stream=zip.GetEntry("com.sunjooan.sj-controller.sdPlugin/manifest.json")?.Open()??throw new InvalidDataException("플러그인 정보 누락");
+  using var json=JsonDocument.Parse(stream);
+  var root=json.RootElement;
+  if(root.GetProperty("UUID").GetString()!="com.sunjooan.sj-controller"||Version.Parse(root.GetProperty("Version").GetString()!).ToString(3)!=p.Version)
+   throw new InvalidDataException("Stream Deck 플러그인 버전 또는 ID 불일치");
  }
  public static string PrepareUpdate(Package release,string path,string folder){
   if(Engine.Sha(path)!=release.Hash)throw new Exception("업데이트 파일이 손상되었습니다.");
@@ -72,9 +72,9 @@ public sealed partial class Engine {
    var path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Elgato","StreamDeck","Plugins","com.sunjooan.sj-controller.sdPlugin","manifest.json");
    using var json=JsonDocument.Parse(File.ReadAllText(path));
    return Version.Parse(json.RootElement.GetProperty("Version").GetString()!).ToString(3);
-  }catch{return "미확인";}
+  }catch(FileNotFoundException){return "—";}catch(DirectoryNotFoundException){return "—";}catch{return "미확인";}
  }
- public bool MenuOld=>Registered&&FileVersionInfo.GetVersionInfo(Path.Combine(Menu,"data","SJ-Manager.exe")).FileVersion is string v&&Version.TryParse(v,out var ver)&&ver<new Version(0,2,3,0);
+ public bool MenuOld=>Registered&&FileVersionInfo.GetVersionInfo(Path.Combine(Menu,"data","SJ-Manager.exe")).FileVersion is string v&&Version.TryParse(v,out var ver)&&ver<new Version(0,2,4,0);
  void Idle(){
   if(Running||!ObsVersion.StartsWith("33."))throw new Exception("OBS 33 경로를 확인하고 OBS를 종료하세요.");
  }

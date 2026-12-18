@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(sj_manager VERSION 0.2.3 LANGUAGES CXX RC)
+project(sj_manager VERSION 0.2.4 LANGUAGES CXX RC)
 file(READ "${OBS_SDK}/libobs/obs-config.h" api)
 if(NOT api MATCHES "LIBOBS_API_MAJOR_VER +33")
  message(FATAL_ERROR "OBS 33 SDK required")

@@ -1,12 +1,12 @@
-param([switch]$RefreshCatalog)
+param([switch]$RefreshCatalog,[switch]$CatalogOnly)
 $ErrorActionPreference='Stop'
 $ws=(Get-Item "$PSScriptRoot/../..").FullName
 if(!(Test-Path "$ws/91-Development-Tools/Release-OBS.ps1")){$ws=$PSScriptRoot}
 New-Item -ItemType Directory "$ws/90-Releases/Local" -Force|Out-Null
-$work="$ws/.sj-stage/manager023"
+$work="$ws/.sj-stage/manager024"
 $stage="$work/distribution"
 New-Item -ItemType Directory $stage -Force|Out-Null
-if($RefreshCatalog){
+if($RefreshCatalog -or $CatalogOnly){
  $items=(Get-Content "$ws/VERSIONS.json" -Raw|ConvertFrom-Json).projects
  $legacy=@('','camera-mix-hybrid','obs-multiview-plus','','sunjoo-auto-chroma','scene-anchor','','sunjoo-media-cue-filter','','downstream-keyer')
  $rows=foreach($r in Import-Csv "$ws/90-Releases/GitHub.csv"){
@@ -35,6 +35,7 @@ if($RefreshCatalog){
  $pro=Get-Content "$ws/90-Releases/Controller-Pro.json" -Raw|ConvertFrom-Json
  $rows+=[ordered]@{Name='SJ-Controller Pro';Module='';Legacy='';Repo=$pro.repo;Tag=$pro.tag;Version=$pro.version;Asset=$pro.file;Hash=$pro.sha256;Dll=''}
  if($rows.Count -ne 10){throw 'catalog count'}
+ if($CatalogOnly){return $rows}
  $rows|ConvertTo-Json|Set-Content "$PSScriptRoot/catalog.json" -Encoding utf8
 }
 if($env:OBS_SDK -and $env:OBS_IMPORTS){$opts=@("-DOBS_SDK=$env:OBS_SDK","-DOBS_IMPORTS=$env:OBS_IMPORTS")}else{
@@ -52,6 +53,6 @@ Copy-Item "$work/out/SJ-Manager.exe" $stage -Force
 Copy-Item "$PSScriptRoot/README.md" $stage -Force
 $files=Get-ChildItem $stage -Recurse -File|Where-Object Name -ne 'SHA256SUMS.txt'
 $files|ForEach-Object {"$((Get-FileHash $_.FullName).Hash)  $([IO.Path]::GetRelativePath($stage,$_.FullName))"}|Set-Content "$stage/SHA256SUMS.txt" -Encoding ascii
-$dist="$ws/90-Releases/Local/SJ-Manager-v0.2.3-OBS33-win64.zip"
+$dist="$ws/90-Releases/Local/SJ-Manager-v0.2.4-OBS33-win64.zip"
 Compress-Archive "$stage/*" $dist -Force
 Get-FileHash $dist

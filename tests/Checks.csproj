@@ -9,6 +9,6 @@
   <EmbeddedResource Include="../catalog.json" LogicalName="catalog.json"/>
   <EmbeddedResource Include="../manifest.json" LogicalName="manifest.json"/>
   <EmbeddedResource Include="../history.json" LogicalName="history.json"/>
-    <EmbeddedResource Include="../../../.sj-stage/manager023/native/Release/sj-manager.dll" LogicalName="launcher.dll"/>
+    <EmbeddedResource Include="../../../.sj-stage/manager024/native/Release/sj-manager.dll" LogicalName="launcher.dll"/>
  </ItemGroup>
 </Project>

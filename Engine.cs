@@ -40,15 +40,50 @@ public sealed class Preferences {
  public void Save(){Directory.CreateDirectory(Home);File.WriteAllText(FileName+".tmp",JsonSerializer.Serialize(this));File.Move(FileName+".tmp",FileName,true);}
 }
 public static partial class Online {
- static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.3"}}};
- public static async Task<Package[]> Releases(Package[] group){
-  string json;
-  try{json=await http.GetStringAsync("https://api.github.com/repos/"+group[0].Repo+"/releases?per_page=50").ConfigureAwait(false);}
-  catch(HttpRequestException e)when(e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests){
-   if(group[0].Name=="SJ-Manager")throw new Exception("GitHub 조회 한도에 도달했습니다. 잠시 후 확인하세요.");
-   return group.Select(p=>p with{Limited=true}).ToArray();
+ static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.4"}}};
+ public record Feed(int Schema,Package[] Products);
+ public record Result(Package[] Products,string Status,bool OnlineNow){
+  public Package? Update=>Products.FirstOrDefault(x=>x.Name=="SJ-Manager"&&Version.Parse(x.Version)>Version.Parse("0.2.4"));
+ }
+ const string FeedUrl="https://raw.githubusercontent.com/sunjoo1968-design/sj-update-catalog/main/catalog.json";
+ internal static Package[] ReadFeed(byte[] bytes){
+  if(bytes.Length>2_000_000)throw new InvalidDataException();
+  var data=JsonSerializer.Deserialize<Feed>(bytes)!;
+  if(data.Schema!=1)throw new InvalidDataException();
+  var index=data.Products.ToDictionary(x=>x.Name);
+  var manager=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.4","0.2.4","SJ-Manager-v0.2.4-OBS33-win64.zip","","");
+  return Package.Catalog().Append(manager).Select(seed=>{
+   var item=index[seed.Name];
+   bool ValidHash(string h)=>Regex.IsMatch(h,@"\A[A-F0-9]{64}\z");
+   if(item.Repo!=seed.Repo||!Regex.IsMatch(item.Version,@"\A\d+\.\d+\.\d+\z")||!ValidHash(item.Hash)||
+      !Regex.IsMatch(item.Tag,@"\A"+Regex.Escape(seed.Tag.Split(seed.Version)[0])+Regex.Escape(item.Version)+@"(-sj\d+)?\z")||
+      !Regex.IsMatch(item.Asset,@"\A"+Regex.Escape(Regex.Replace(seed.Asset.Replace(seed.Version,item.Version),@"-sj\d+\.zip$",".zip")).Replace(@"\.zip",@"(-sj\d+)?\.zip")+@"\z")||
+      item.Required.Any(f=>f.Contains("..")||Path.IsPathRooted(f)||f.Contains(':'))||
+      (seed.Native&&!ValidHash(item.Dll)))throw new InvalidDataException(seed.Name);
+   if(Version.Parse(item.Version)<Version.Parse(seed.Version))return seed;
+   if(seed.Hash!=""&&seed.Version==item.Version&&seed.Hash!=item.Hash)throw new InvalidDataException(seed.Name);
+   return seed with{Tag=item.Tag,Asset=item.Asset,Version=item.Version,Hash=item.Hash,Dll=item.Dll,Stamp=item.Stamp,
+    Required=item.Required,Date=item.Date,Notes=item.Notes};
+  }).ToArray();
+ }
+ public static async Task<Result> CatalogUpdate(){
+  var file=Path.Combine(Preferences.Home,"public-catalog.bin");
+  try{
+   var bytes=await http.GetByteArrayAsync(FeedUrl).ConfigureAwait(false);
+   var products=ReadFeed(bytes);
+   var tmp=file+Guid.NewGuid().ToString("N");
+   try{
+    Directory.CreateDirectory(Preferences.Home);
+    File.WriteAllBytes(tmp,ProtectedData.Protect(bytes,null,DataProtectionScope.CurrentUser));
+    File.Move(tmp,file,true);
+   }catch{return new(products,"통합 목록 확인 · 캐시 저장 실패",true);}
+   return new(products,"통합 목록 확인  "+DateTime.Now.ToString("HH:mm"),true);
+  }catch{
+   try{
+    var cached=ReadFeed(ProtectedData.Unprotect(File.ReadAllBytes(file),null,DataProtectionScope.CurrentUser));
+    return new(cached,"조회 실패 · 마지막 확인 "+File.GetLastWriteTime(file).ToString("MM-dd HH:mm"),false);
+   }catch{return new(Package.Catalog(),"조회 실패 · 내장 배포 목록 사용",false);}
   }
-  return ParseReleases(group,json);
  }
  public static Package[] ParseReleases(Package[] group,string json){
   using var data=JsonDocument.Parse(json);

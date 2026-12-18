@@ -47,7 +47,7 @@ public partial class Manager:Window {
  public Manager(string? path){
   pref=Preferences.Load();if(path!=null)pref.Root=path;
   engine=new Engine(pref.Root);
-  Title="SJ-Manager   •   SunjooAn   v0.2.3";Width=1140;Height=790;MinWidth=960;MinHeight=640;
+  Title="SJ-Manager   •   SunjooAn   v0.2.4";Width=1140;Height=790;MinWidth=960;MinHeight=640;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Malgun Gothic");FontSize=14;Background=ColorOf("#191D26");
   Resources.Add(typeof(Button),XamlReader.Parse("""
    <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button">
@@ -65,7 +65,7 @@ public partial class Manager:Window {
   var root=new DockPanel{Background=Background};Content=root;
   var rail=new DockPanel{Width=201,Background=ColorOf("#11151E")};DockPanel.SetDock(rail,Dock.Left);root.Children.Add(rail);
   var logo=Line(Text("☷",26,"#508AFF",true),Text("SJ-Manager",20,White,true));logo.Margin=new Thickness(17,22,0,34);DockPanel.SetDock(logo,Dock.Top);rail.Children.Add(logo);
-  var credit=Text("SunjooAn   ·   v0.2.3",13,Gray);credit.Margin=new Thickness(22);DockPanel.SetDock(credit,Dock.Bottom);rail.Children.Add(credit);
+  var credit=Text("SunjooAn   ·   v0.2.4",13,Gray);credit.Margin=new Thickness(22);DockPanel.SetDock(credit,Dock.Bottom);rail.Children.Add(credit);
   managerStatus=Btn("매니저 확인 중…",SelfUpdate);
   managerStatus.FontSize=12;managerStatus.Margin=new Thickness(9,0,9,0);
   DockPanel.SetDock(managerStatus,Dock.Bottom);rail.Children.Add(managerStatus);
@@ -75,10 +75,17 @@ public partial class Manager:Window {
   DockPanel.SetDock(progress,Dock.Bottom);content.Children.Add(progress);foot.Margin=new Thickness(0,10,0,0);DockPanel.SetDock(foot,Dock.Bottom);content.Children.Add(foot);
   DockPanel.SetDock(actions,Dock.Bottom);content.Children.Add(actions);scroll.Content=body;content.Children.Add(scroll);
   var timer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
+  var deckVersion=Engine.DeckVersion();
   bool running=Engine.Running;
-  timer.Tick+=(_,_)=>{if(!busy&&running!=Engine.Running){running=!running;ShowPage(page);}};
+  timer.Tick+=(_,_)=>{if(busy)return;
+   var current=Engine.DeckVersion();
+   if(current!=deckVersion||running!=Engine.Running){
+    running=Engine.Running;ShowPage(page);
+    if(current!=deckVersion)foot.Text="Stream Deck · SJ-Controller Pro  "+current;
+    deckVersion=current;
+   }};
   Closed+=(_,_)=>timer.Stop();
-  Loaded+=(_,_)=>{ShowPage(0);timer.Start();_ = CheckManager();if(pref.Auto)RefreshOnline();};
+  Loaded+=(_,_)=>{ShowPage(0);timer.Start();if(pref.Auto)RefreshOnline();else _ = CheckManager();};
   Closing+=(_,e)=>{if(busy){e.Cancel=true;foot.Text="진행 중인 작업이 끝나면 닫을 수 있습니다.";}};
  }
  void Error(Exception e){MessageBox.Show(this,e is UnauthorizedAccessException?"쓰기 권한이 없습니다. OBS를 닫고 공식 SJ-Manager를 관리자 권한으로 다시 실행하세요.\n"+e.Message:e.Message,"SJ-Manager",MessageBoxButton.OK,MessageBoxImage.Warning);}
@@ -90,19 +97,11 @@ public partial class Manager:Window {
   catch(Exception e){foot.Text="작업 중단 · "+e.Message;Error(e);}
   finally{progress.Visibility=Visibility.Collapsed;busy=false;actions.IsEnabled=body.IsEnabled=nav.IsEnabled=true;var outcome=foot.Text;ShowPage(page);foot.Text=outcome;}
  }
- void RefreshOnline()=>Work("GitHub에서 공개 릴리스를 확인하고 있습니다…",async ()=>{
-  int failed=0;
+ void RefreshOnline()=>Work("통합 업데이트 목록 확인 중…",async ()=>{
+  var feed=await CheckManager();
   online.Clear();
-  await Task.WhenAll(stable.GroupBy(p=>p.Repo).Select(async g=>{
-   try{
-    var data=await Online.Releases(g.ToArray());
-    if(data.Any(p=>p.Limited))failed++;
-    foreach(var item in data)if(!item.Limited)online[item.Name]=item;
-   }
-   catch{failed++;}
-  }));
-  last=failed==0?"GitHub 확인 "+DateTime.Now.ToString("HH:mm"):$"{failed}개 저장소 조회 제한 또는 실패 · 해당 제품은 내장 배포 목록 기준";
-  foot.Text=last;
+  foreach(var p in feed.Products.Where(x=>x.Name!="SJ-Manager"))online[p.Name]=p;
+  foot.Text=last=feed.Status;
  });
  void Add(UIElement c)=>body.Children.Add(c);
  void Buttons(UIElement left,params UIElement[] right){actions.Children.Add(Pair(left,Line(right)));}
@@ -131,15 +130,15 @@ public partial class Manager:Window {
  }
  static void Browse(string url)=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
  readonly Button managerStatus;
- async Task CheckManager(){
+ async Task<Online.Result> CheckManager(){
   managerStatus.IsEnabled=false;
   try{
-   var next=await Online.ManagerRelease();
-   managerStatus.Content=next==null?"매니저 최신 버전":"업데이트 v"+next.Version;
+   var feed=await Online.CatalogUpdate();
+   var next=feed.Update;
+   managerStatus.Content=next!=null?"업데이트 v"+next.Version:feed.OnlineNow?"매니저 최신 버전":"매니저 · 확인 실패";
    managerStatus.Background=ColorOf(next==null?Pane:Blue);
-  }catch(Exception ex){
-   managerStatus.Content=ex.Message.Contains("로컬 개발판")?"매니저 · 미게시":ex.Message.Contains("한도")?"매니저 · 조회 제한":"매니저 · 확인 실패";
-   managerStatus.ToolTip=ex.Message;
+   managerStatus.ToolTip=feed.Status;
+   return feed;
   }finally{managerStatus.IsEnabled=true;}
  }
  void SavePackage(Package p){
@@ -166,7 +165,10 @@ public partial class Manager:Window {
    b.Margin=new Thickness(0,0,6,0);panel.Children.Add(b);return b;
   }
   if(!p.Native){
-   if(p.Name=="SJ-Controller Pro")ActionButton(cur==p.Version?"재설치":Version.TryParse(cur,out var deckVersion)&&deckVersion<Version.Parse(p.Version)?"업데이트":"설치",()=>Deck(p),cur!=p.Version).IsEnabled=p.Hash.Length==64;
+   if(p.Name=="SJ-Controller Pro"){
+    var label=DeckAction(cur,p.Version);
+    ActionButton(label,()=>Deck(p),cur!=p.Version).IsEnabled=p.Hash.Length==64&&label!="상위 버전";
+   }
    else ActionButton("설치 안내",()=>Browse(p.Link));
   }else if(allow){
    var b=ActionButton(cur=="—"?"설치":Version.Parse(cur)>Version.Parse(p.Version)?"안정판 복귀":"업데이트",()=>Install([p]),true);
@@ -181,13 +183,24 @@ public partial class Manager:Window {
   if(diagnostics&&d!=null)ActionButton("상세",()=>Details(p,d));
   return panel;
  }
+ internal static string DeckAction(string current,string target)=>
+  !Version.TryParse(current,out var v)?"설치":v==Version.Parse(target)?"재설치":v<Version.Parse(target)?"업데이트":"상위 버전";
+ void DeckPanel(){
+  var p=Target(stable.Single(x=>x.Name=="SJ-Controller Pro"));
+  var cur=Engine.DeckVersion();
+  var status=cur=="—"?"미설치":cur=="미확인"?"확인 필요":"설치 "+cur;
+  var title=new StackPanel();
+  title.Children.Add(Text("Stream Deck   ·   "+p.Name,15,White,true));
+  title.Children.Add(Text(status+"     /     배포 "+p.Version,13,cur==p.Version?Green:Gold));
+  Add(Box(Pair(title,QuickActions(p,cur,false,null)),"#23334B",12));
+ }
  void ListPage(){
   installed.Clear();
   foreach(var p in stable)installed[p.Name]=engine.Installed(p);
   var candidates=new List<Package>();var updates=new List<Package>();int present=0;
   var list=new StackPanel();
-  list.Children.Add(Row(Text(""),Text("프로그램",13,Gray),Text("설치 버전",13,Gray),Text(pref.Latest&&online.Count==stable.Length?"최신 정식판":"배포 버전",13,Gray),Text("상태",13,Gray),Text("작업",13,Gray)));
-  foreach(var orig in stable.OrderByDescending(p=>p.Native)){
+  list.Children.Add(Row(Text(""),Text("프로그램",13,Gray),Text("설치 버전",13,Gray),Text("배포 버전",13,Gray),Text("상태",13,Gray),Text("작업",13,Gray)));
+  foreach(var orig in stable.Where(x=>x.Name!="SJ-Controller Pro").OrderByDescending(p=>p.Native)){
    var p=Target(orig);var cur=installed[p.Name];var held=pref.Hold.Contains(p.Name);
    bool has=Version.TryParse(cur,out var ver),missing=cur=="—",newer=has&&ver<Version.Parse(p.Version);
    if(has&&p.Native)present++;
@@ -209,10 +222,10 @@ public partial class Manager:Window {
   register.IsEnabled=(!engine.Registered||engine.MenuOld)&&!Engine.Running&&engine.ObsVersion.StartsWith("33.");
   Add(Box(Pair(Text((engine.Portable?"포터블":"기본 설치")+"   ·   "+engine.Plugins,14,White,true),Line(Btn("폴더 열기",()=>OpenDirectory(engine.Plugins)),register)),Pane,10));
   var stats=new UniformGrid{Columns=4};
-  foreach(var entry in new[]{("설치 확인",present,Green),("업데이트",updates.Count,Gold),("미설치",installed.Values.Count(x=>x=="—"),"#94BEFF"),("외부 설치",3,Gray)}){
+  foreach(var entry in new[]{("설치 확인",present,Green),("업데이트",updates.Count,Gold),("미설치",stable.Count(x=>x.Native&&installed[x.Name]=="—"),"#94BEFF"),("외부 설치",2,Gray)}){
    var tile=Box(Pair(Text(entry.Item1,13,Gray),Text(entry.Item2.ToString(),22,entry.Item3,true)),Pane,12);tile.Margin=new Thickness(0,0,7,10);stats.Children.Add(tile);
   }
-  Add(stats);
+  Add(stats);DeckPanel();
   if(results.Count>0)Add(Box(Pair(Text(string.Join("\n",results),13),Btn("닫기",()=>{results.Clear();ShowPage(0);})),Pane,10));
   Add(Box(list,Pane,5));
   void Select(IEnumerable<Package> items){selection.Clear();foreach(var p in items)selection.Add(p.Name);ShowPage(0);}
@@ -265,6 +278,7 @@ public partial class Manager:Window {
   var disk=new DriveInfo(Path.GetPathRoot(engine.Base)!);
   Test("설치 디스크",disk.AvailableFreeSpace>1073741824,$"여유 공간 {disk.AvailableFreeSpace/1073741824d:F1} GB");
   Test("OBS 도구 메뉴",File.Exists(Path.Combine(engine.Plugins,"sj-manager","sj-manager.dll")),"SJ-Manager");
+  DeckPanel();
   foreach(var original in stable.Where(p=>p.Native))DiagnosticRow(Baseline(Target(original)),report);
   Add(Box(Text("SJ-Multiview의 프로그램·프리뷰 표시는 OBS 내부에서 동작합니다. 외부 탈리 브리지는 필수 설치 항목이 아닙니다.",13,Gray)));
   Buttons(Text("검사는 읽기 전용 · 복구 전 백업",13,Gray),Btn("보고서 저장",()=>{
@@ -291,7 +305,7 @@ public partial class Manager:Window {
  }
  void Settings(){
   Add(Box(Pair(Text("플러그인 설치 폴더    "+engine.Plugins+"\nOBS 실행 경로    "+engine.Root),Btn("OBS 위치 변경",ChooseFolder))));
-  Add(Box(Check("SJ-Manager를 열 때 GitHub 버전 확인",pref.Auto,v=>pref.Auto=v)));
+  Add(Box(Check("SJ-Manager를 열 때 통합 목록으로 플러그인 버전 확인",pref.Auto,v=>pref.Auto=v)));
   Add(Box(Check("최신 정식판 사용  ·  해제 시 지정한 방송 안정판 사용 (미지정 제품은 내장 기준 버전)",pref.Latest,v=>pref.Latest=v)));
   Add(Box(Text("설치는 직접 승인할 때만 진행됩니다. OBS 실행 중에는 플러그인 설치와 복구가 잠깁니다.",14,"#9EEBDE"),"#123638"));
   Add(Text("업데이트 제외 및 버전 고정",17,White,true));
@@ -301,7 +315,7 @@ public partial class Manager:Window {
    c.Margin=new Thickness(0,0,0,20);grid.Children.Add(c);
   }
   Add(Box(grid));Add(Box(Pair(Text("방송 안정판은 이 PC에 검증한 파일을 보관합니다.",13,Gray),Btn("방송 안정판 지정",ManageStable))));
-  Add(Box(Pair(Text("SJ-Manager   v0.2.3",14,White,true),Btn("자체 업데이트 확인",SelfUpdate))));
+  Add(Box(Pair(Text("SJ-Manager   v0.2.4",14,White,true),Btn("자체 업데이트 확인",SelfUpdate))));
   Buttons(Text(last,13,Gray),Btn("설정 저장",()=>{pref.Save();foot.Text="설정 저장 완료";ShowPage(0);if(pref.Latest)RefreshOnline();},true));
  }
  [STAThread] public static int Main(string[] args){

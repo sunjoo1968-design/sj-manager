@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <filesystem>
 OBS_DECLARE_MODULE()
-MODULE_EXPORT const char *obs_module_description(void){return "SJ-Manager 0.2.3 | SunjooAn | OBS 33";}
+MODULE_EXPORT const char *obs_module_description(void){return "SJ-Manager 0.2.4 | SunjooAn | OBS 33";}
 MODULE_EXPORT const char *obs_module_name(void){return "SJ-Manager";}
 namespace fs=std::filesystem;
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -35,6 +35,6 @@ bool obs_module_load(void)
 {
  if((obs_get_version()>>24)!=33)return false;
  obs_frontend_add_tools_menu_item("SJ-Manager",launch,nullptr);
- blog(LOG_INFO,"[SJ-Manager] SunjooAn 0.2.3 | tools menu ready");
+ blog(LOG_INFO,"[SJ-Manager] SunjooAn 0.2.4 | tools menu ready");
  return true;
 }

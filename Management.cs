@@ -117,7 +117,7 @@ public partial class Manager {
   });
  }
  Window Modal(string title,int width=740,int height=600)=>new(){
-  Owner=this,Title=title+"   ·   SunjooAn v0.2.3",Background=Background,Width=width,Height=height,
+  Owner=this,Title=title+"   ·   SunjooAn v0.2.4",Background=Background,Width=width,Height=height,
   MinWidth=660,MinHeight=420,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=FontFamily,FontSize=14
  };
  void Notes(Package p,string current,bool allow){
@@ -165,20 +165,23 @@ public partial class Manager {
   w.Content=panel;w.ShowDialog();
  }
  void Deck(Package p){
-  if(!Confirm("Stream Deck 프로필을 백업한 뒤 설치하세요. 확인된 패키지를 다운로드해 Stream Deck 설치 창을 엽니다. 계속할까요?"))return;
+  if(DeckAction(Engine.DeckVersion(),p.Version)=="상위 버전"){foot.Text="더 높은 버전이 설치되어 있습니다.";return;}
+  if(!Confirm("SJ-Controller Pro v"+p.Version+"\nStream Deck 프로필을 백업한 뒤 설치하세요. 확인된 패키지를 다운로드해 Stream Deck 설치 창을 엽니다. 계속할까요?"))return;
   Work("Stream Deck 다운로드",async ()=>{
    var path=await Online.Verified(p,Meter(p.Name));
    try{
     var folder=Path.Combine(Preferences.Home,"StreamDeck",p.Version);Directory.CreateDirectory(folder);
     var dest=Path.Combine(folder,p.Asset);File.Copy(path,dest,true);
-    if(Engine.Sha(dest)!=p.Hash)throw new Exception("복사 파일 검증 실패");
+    Online.CheckDeck(dest,p);
     try{Browse(dest);foot.Text="Stream Deck에서 설치를 승인하세요.";}
-    catch{OpenDirectory(folder);foot.Text="Stream Deck 설치 후 패키지를 열어 주세요.";}
+    catch{OpenDirectory(folder);foot.Text="Stream Deck 앱을 설치한 뒤 패키지를 열어 주세요.";if(Confirm("Elgato Stream Deck 다운로드 페이지를 열까요?"))Browse("https://www.elgato.com/downloads");}
    }finally{File.Delete(path);}
   });
  }
  void SelfUpdate()=>Work("업데이트 확인 중…",async ()=>{
-  var release=await Online.ManagerRelease();
+  var feed=await CheckManager();
+  if(!feed.OnlineNow){foot.Text=feed.Status;return;}
+  var release=feed.Update;
   if(release==null){foot.Text="현재 최신 버전입니다.";return;}
   if(Engine.Running)throw new Exception("OBS 종료 후 진행하세요.");
   if(!Confirm("SJ-Manager v"+release.Version+"을 설치하고 다시 실행할까요?")){foot.Text="업데이트 취소";return;}

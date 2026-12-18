@@ -1,5 +1,8 @@
-# SJ-Manager v0.2.3 · SunjooAn
+# SJ-Manager v0.2.4 · SunjooAn
 Windows x64 · OBS Studio 33 · [최신 정식판](https://github.com/sunjoo1968-design/sj-manager/releases/latest)
+
+## v0.2.4 통합 업데이트와 Stream Deck
+공개 통합 목록을 한 번 조회합니다. 실패 시 마지막으로 검증한 목록 또는 내장 목록을 사용합니다. 관리 및 진단 화면의 Stream Deck 영역에서 SJ-Controller Pro를 설치하세요. SHA-256, 플러그인 ID와 버전 확인 후 Stream Deck 앱에서 승인합니다. 설치 상태가 자동으로 갱신됩니다.
 
 ## v0.2.3 백업 및 복구
 항목별 한 줄에 보관 개수와 최근 복구 가능한 시점이 표시됩니다. 날짜를 눌러 이전 백업을 선택한 뒤 복구하세요. 복구 전 자동 백업은 유지됩니다.
@@ -19,7 +22,7 @@ OBS를 닫은 뒤 ‘OBS 도구 메뉴 등록’을 한 번 누르세요. 기존
 ## 플러그인 관리
 - 미설치 선택 또는 개별 체크 후 선택 설치 / 업데이트를 누르세요. OBS 7종은 해당 모듈만 설치합니다. 공식 저장소의 배포 파일과 SHA-256을 검사합니다. 파일별 진행률과 제품별 결과가 표시됩니다. 일부 실패 시 다른 제품의 설치 결과는 유지됩니다.
 - 변경 내용은 한국어 설명과 설치 안내를 표시합니다. 이전 버전 이력은 저장소 CHANGELOG.md의 제품별 주요 기록을 조회합니다. 모든 과거 태그에 설명이 있는 것은 아닙니다. 네트워크·GitHub 조회 제한 시 내장 이력을 사용합니다.
-- SJ-Controller Pro는 변경 내용 → Stream Deck 설치에서 공식 설치 파일을 검증한 후 엽니다. 기존 프로필을 백업하고 Stream Deck에서 직접 승인하세요. LiveCG와 Android NDI Monitor는 공식 설치 페이지로 연결됩니다.
+- SJ-Controller Pro는 Stream Deck 영역에서 공식 설치 파일을 검증한 후 엽니다. 기존 프로필을 백업하고 Stream Deck에서 직접 승인하세요. LiveCG와 Android NDI Monitor는 공식 설치 페이지로 연결됩니다.
 - 외부 탈리 브리지와 개인용 이미지 도구는 관리 대상에서 제외됩니다.
 
 ## 진단 및 이전

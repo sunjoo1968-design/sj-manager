@@ -13,6 +13,18 @@ static class Checks {
   File.WriteAllText(Path.Combine(root,"portable_mode.txt"),"");
   var engine=new Engine(root);
   var all=Package.Catalog();
+  foreach(var pair in new[]{("—","설치"),("2.1.3","업데이트"),("2.1.4","재설치"),("2.2.0","상위 버전")})
+   Assert(Manager.DeckAction(pair.Item1,"2.1.4")==pair.Item2,"Stream Deck "+pair.Item2);
+  var deckProduct=all.Single(x=>x.Name=="SJ-Controller Pro");
+  var deckPackage=Path.Combine(args[1],"..","Standalone","SJ-Controller-Pro-v"+deckProduct.Version,deckProduct.Asset);
+  Online.CheckDeck(deckPackage,deckProduct);
+  Assert(true,"Stream Deck package SHA / UUID / version");
+  try{Online.CheckDeck(deckPackage,deckProduct with{Version="0.0.0"});throw new Exception("wrong deck version");}
+  catch(InvalidDataException){Assert(true,"reject incorrect Stream Deck version");}
+  if(args.Length>3){
+   var feedCheck=Online.CatalogUpdate().GetAwaiter().GetResult();
+   Assert(feedCheck.OnlineNow&&feedCheck.Products.Length==11,"public catalog 11 products");
+  }
   Assert(engine.Portable&&engine.Base==root&&all.Length==10&&all.Count(p=>p.Native)==7,"clean portable OBS with 7 native + 3 external");
   var ordinary=new Engine(Path.Combine(root,"standard"));
   Assert(ordinary.Plugins==Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"obs-studio","plugins"),"ProgramData default");
@@ -98,11 +110,11 @@ static class Checks {
   engine.Register();Assert(engine.Registered,"launcher registration");
   engine.Register(true);Assert(engine.Registered,"existing launcher upgrade");
   var testRelease=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.1.0","0.1.0","SJ-Manager-v0.1.0-OBS33-win64.zip","","");
-  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.3-OBS33-win64.zip");
+  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.4-OBS33-win64.zip");
   var hash=Engine.Sha(pkg);
-  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.3","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.3-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
+  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.4","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.4-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
   var found=Online.ParseReleases([testRelease],sample.Replace("HASH",hash)).Single();
-  Assert(found.Version=="0.2.3"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
+  Assert(found.Version=="0.2.4"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
   var app=new Application();
   var w=new Manager(root);
   var type=typeof(Manager);
@@ -160,8 +172,8 @@ static class Checks {
    var deck=all.Single(x=>x.Name=="SJ-Controller Pro");
    var deckPath=Online.Verified(deck,null).GetAwaiter().GetResult();Assert(File.Exists(deckPath),"Stream Deck verified");File.Delete(deckPath);
    foreach(var p in all.Where(p=>p.Native)){
-    var latest=Online.Releases([p]).GetAwaiter().GetResult().Single();
-    if(latest.Limited)Console.WriteLine("API limit - verified catalog fallback "+p.Name);
+    var latest=p;
+
     var zip=Online.Download(latest).GetAwaiter().GetResult();
     try{
      Assert(Engine.Sha(zip)==latest.Hash,p.Name+" GitHub download");
