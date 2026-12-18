@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ApplicationIcon>manager.ico</ApplicationIcon>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.2.3</Version>
+    <Authors>SunjooAn</Authors>
+    <AssemblyName>SJ-Manager</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="history.json" LogicalName="history.json"/>
+    <EmbeddedResource Include="$(LauncherPath)" LogicalName="launcher.dll"/>
+    <EmbeddedResource Include="manifest.json" LogicalName="manifest.json"/>
+    <Compile Remove="tests/**/*.cs" />
+    <EmbeddedResource Include="catalog.json" LogicalName="catalog.json"/>
+  </ItemGroup>
+</Project>

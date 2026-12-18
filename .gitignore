@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.sj-stage/
+90-Releases/
+*.user
+*.suo
+*.sjbak
+*.log

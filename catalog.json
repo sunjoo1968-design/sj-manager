@@ -1,0 +1,189 @@
+[
+  {
+    "Name": "SJ-Audio Router",
+    "Module": "sj-audio-router",
+    "Legacy": "",
+    "Repo": "sunjoo1968-design/sj-audio-router",
+    "Tag": "v1.0.0",
+    "Version": "1.0.0",
+    "Asset": "SJ-Audio-Router-v1.0.0-OBS33-win64.zip",
+    "Hash": "8133EC4D8392F9752739CE048D7373EC765720601B1088678F7671133D133DF0",
+    "Dll": "0562D19813F057342E390EAFC4E216D93D92EE276E6B862BA1E7BB803B4892F9",
+    "Stamp": 1797519794,
+    "Required": [
+      "data/manifest.json"
+    ]
+  },
+  {
+    "Name": "SJ-Controller",
+    "Module": "sj-controller",
+    "Legacy": "camera-mix-hybrid",
+    "Repo": "sunjoo1968-design/source-toggler",
+    "Tag": "obs33-controller-v1.2.0",
+    "Version": "1.2.0",
+    "Asset": "SJ-Controller-v1.2.0-OBS33-win64.zip",
+    "Hash": "20D28CD0A45452DBB16D756B27CE8F72A03C38D126FDEF2696DA0BB20B0B844F",
+    "Dll": "1BF8CE791BCE3E7B71600E8E6654A7734975AB56A8A10747DF80299010DDB545",
+    "Stamp": 1797429039,
+    "Required": [
+      "data/manifest.json"
+    ]
+  },
+  {
+    "Name": "SJ-Multiview",
+    "Module": "sj-multiview",
+    "Legacy": "obs-multiview-plus",
+    "Repo": "sunjoo1968-design/obs-multiview-plus",
+    "Tag": "obs-link-multiview-v0.9.0",
+    "Version": "0.9.0",
+    "Asset": "SJ-Multiview-v0.9.0-OBS33-win64.zip",
+    "Hash": "49C8A9E82256FF5D2158C38741EDA4E37A132DA821B832332F8C4F260B05AAFA",
+    "Dll": "6743D1D359C37F7FF2A2F218C42EE3EF9B6326FEFB96953D99BC275930152658",
+    "Stamp": 1797494864,
+    "Required": [
+      "data/manifest.json"
+    ]
+  },
+  {
+    "Name": "SJ-Auto Chroma",
+    "Module": "sj-auto-chroma",
+    "Legacy": "sunjoo-auto-chroma",
+    "Repo": "sunjoo1968-design/OBS-auto-chroma",
+    "Tag": "v1.4.6",
+    "Version": "1.4.6",
+    "Asset": "SJ-Auto-Chroma-v1.4.6-OBS33-win64.zip",
+    "Hash": "9515A714B7EBCAF807F7B1365B323EF322F619455BC39F29A3A8CA35B43101C1",
+    "Dll": "421921163D7EBAB608E314B50ECA0B49C9A7FCF10E2F9E8931BD496815679B60",
+    "Stamp": 1797345417,
+    "Required": [
+      "data/ac_keyer.effect",
+      "data/ac_plate_clean.effect",
+      "data/ac_plate_keyer.effect",
+      "data/analysis.lua",
+      "data/GPL-2.0.txt",
+      "data/mask.effect",
+      "data/precision.effect",
+      "data/region-shape.effectinc",
+      "data/upstream-license.md",
+      "data/locale/en-US.ini",
+      "data/locale/ko-KR.ini",
+      "data/lua/ac_autoplate.lua",
+      "data/lua/ac_autoplate_img.lua",
+      "data/lua/ac_diag.lua",
+      "data/lua/ac_person.lua",
+      "data/lua/ac_plate_math.lua",
+      "data/lua/ac_plate_warn.lua",
+      "data/lua/ac_roi.lua",
+      "data/lua/ac_screen.lua",
+      "data/lua/ac_tune.lua",
+      "data/lua/ac_tune_despill.lua",
+      "data/lua/ac_tune_math.lua",
+      "data/lua/ac_ui.lua"
+    ]
+  },
+  {
+    "Name": "SJ-Scene Tree",
+    "Module": "sj-scene-tree",
+    "Legacy": "scene-anchor",
+    "Repo": "sunjoo1968-design/scene-tree-view",
+    "Tag": "v1.2.8",
+    "Version": "1.2.8",
+    "Asset": "SJ-Scene-Tree-v1.2.8-OBS33-win64-sj1.zip",
+    "Hash": "9D060CF96EA5E722BBEB15194AD553CEF68E0AC6B42151A6A0814CF8E8612AEF",
+    "Dll": "856719DB23CBC225368CB379EAA53F86586BCCD6B0B61D6D9F2D97F4627177CB",
+    "Stamp": 1797343367,
+    "Required": [
+      "data/manifest.json",
+      "data/icons/folder_dark.svg",
+      "data/icons/folder_light.svg",
+      "data/icons/minus_dark.svg",
+      "data/icons/minus_light.svg",
+      "data/icons/plus_dark.svg",
+      "data/icons/plus_light.svg",
+      "data/icons/scene_dark.svg",
+      "data/icons/scene_light.svg",
+      "data/locale/de-DE.ini",
+      "data/locale/en-US.ini",
+      "data/locale/es-ES.ini",
+      "data/locale/fr-FR.ini",
+      "data/locale/it-IT.ini",
+      "data/locale/ja-JP.ini",
+      "data/locale/ko-KR.ini",
+      "data/locale/pl-PL.ini",
+      "data/locale/pt-BR.ini",
+      "data/locale/ru-RU.ini"
+    ]
+  },
+  {
+    "Name": "SJ-LiveCG",
+    "Module": "",
+    "Legacy": "",
+    "Repo": "sunjoo1968-design/LiveCG-EFF",
+    "Tag": "v1.6.19",
+    "Version": "1.6.19",
+    "Asset": "SJ-LiveCG-v1.6.19-win64.zip",
+    "Hash": "CFB952ED17DD226898F79A869D6FE15BF1308F3E26B1389EE0D6D86235A78996",
+    "Dll": "",
+    "Stamp": 0,
+    "Required": []
+  },
+  {
+    "Name": "SJ-Media Cue",
+    "Module": "sj-media-cue",
+    "Legacy": "sunjoo-media-cue-filter",
+    "Repo": "sunjoo1968-design/sunjoo-media-cue-control",
+    "Tag": "v0.9.1-sj1",
+    "Version": "0.9.1",
+    "Asset": "SJ-Media-Cue-v0.9.1-OBS33-win64-sj1.zip",
+    "Hash": "4DCD352BC1F12A6E5EFB0D87EA3926D5ADAA3220C9A8BBC7F7CE907A409E99E0",
+    "Dll": "903F4AA33A42A67C8DB9CD87C952D8BBA0EFA30E0DF75C0685D13795E4504FFC",
+    "Stamp": 1797585384,
+    "Required": [
+      "data/manifest.json"
+    ]
+  },
+  {
+    "Name": "SJ-NDI Monitor",
+    "Module": "",
+    "Legacy": "",
+    "Repo": "sunjoo1968-design/ndi-monitor-android",
+    "Tag": "v1.2.4",
+    "Version": "1.2.4",
+    "Asset": "SJ-NDI-Monitor-v1.2.4-Android.zip",
+    "Hash": "9ADB51D552018F63F34CD5816BF82F34561F8B06E373BEB46C0D1D9770BB6344",
+    "Dll": "",
+    "Stamp": 0,
+    "Required": []
+  },
+  {
+    "Name": "SJ-DSK",
+    "Module": "sj-downstream-keyer",
+    "Legacy": "downstream-keyer",
+    "Repo": "sunjoo1968-design/obs-downstream-keyer-preview",
+    "Tag": "v1.0.8-sj1",
+    "Version": "1.0.8",
+    "Asset": "SJ-DSK-v1.0.8-OBS33-win64-sj1.zip",
+    "Hash": "AA4A55C198B88AE487ADCA8F272422B0A047BBFD79FD6D4EF2417828FAF0175C",
+    "Dll": "5B187C7E2420D8256481D86538A500DD51D7757A7079E140B08D072DD5140B2D",
+    "Stamp": 1797519873,
+    "Required": [
+      "data/locale/en-US.ini",
+      "data/locale/es-ES.ini",
+      "data/locale/fr-FR.ini",
+      "data/locale/ko-KR.ini",
+      "data/locale/pt-BR.ini",
+      "data/locale/zh-CN.ini"
+    ]
+  },
+  {
+    "Name": "SJ-Controller Pro",
+    "Module": "",
+    "Legacy": "",
+    "Repo": "sunjoo1968-design/source-toggler",
+    "Tag": "streamdeck-pro-v2.1.4",
+    "Version": "2.1.4",
+    "Asset": "com.sunjooan.sj-controller.streamDeckPlugin",
+    "Hash": "AA16A2E254B81865B14F6D38FCB884D26B8288FADE68AFE4C79138F4B2DE914F",
+    "Dll": ""
+  }
+]
