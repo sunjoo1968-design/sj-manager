@@ -1,0 +1,105 @@
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using Microsoft.Win32;
+using System.Windows.Controls;
+
+namespace SJ;
+
+internal static class TallyHub {
+ internal const string Name="SJ-Tally Hub";
+ static readonly string[] Files=["vtally-server-obs.exe","vtally-web-obs.exe"];
+ internal static bool Running {
+  get {
+   foreach(var name in new[]{"vtally-web-obs","vtally-server-obs","vtally-web","vtally-server"}){
+    var list=Process.GetProcessesByName(name);
+    foreach(var proc in list)proc.Dispose();
+    if(list.Length>0)return true;
+   }
+   return false;
+  }
+ }
+ internal static Version Installed(string root){
+  if(!Path.IsPathFullyQualified(root)||!Directory.Exists(root)||new DirectoryInfo(root).Attributes.HasFlag(FileAttributes.ReparsePoint))
+   throw new IOException("기존 허브 폴더를 선택하세요.");
+  foreach(var name in Files){
+   var f=new FileInfo(Path.Combine(root,name));
+   if(!f.Exists||f.Attributes.HasFlag(FileAttributes.ReparsePoint))throw new IOException("두 실행 파일이 있는 기존 hub 폴더를 선택하세요.");
+  }
+  var meta=FileVersionInfo.GetVersionInfo(Path.Combine(root,Files[1]));
+  if(meta.FileMajorPart<1)throw new IOException("허브 버전을 확인할 수 없습니다.");
+  return new Version(meta.FileMajorPart,meta.FileMinorPart,meta.FileBuildPart);
+ }
+ static void Ready(){
+  if(Engine.Running||Running)throw new IOException("방송 종료 후 OBS와 탈리 허브를 종료하세요.");
+ }
+ internal static string Update(Package p,string zipPath,string root,Version previous){
+  Ready();
+  if(p.Name!=Name||p.Repo!="sunjoo1968-design/sj-tally-release"||Engine.Sha(zipPath)!=p.Hash||
+     Installed(root)!=previous||previous>=Version.Parse(p.Version))throw new IOException("업데이트 대상 또는 파일 검증 실패");
+  using var gate=new FileStream(Path.Combine(root,".sj-tally-update.lock"),FileMode.CreateNew,FileAccess.Write,FileShare.None,1,FileOptions.DeleteOnClose);
+  var backup=Path.Combine(root,"SJ-Backup-"+previous+"-"+Guid.NewGuid().ToString("N"));
+  var stage=Path.Combine(backup,"new");
+  Directory.CreateDirectory(stage);
+  int changed=0;
+  try {
+   using(var zip=ZipFile.OpenRead(zipPath)){
+    foreach(var name in Files){
+     var e=zip.Entries.Single(x=>x.FullName=="hub/"+name);
+     if(e.Length is <=0 or >268435456)throw new InvalidDataException(name);
+     e.ExtractToFile(Path.Combine(stage,name));
+    }
+   }
+   if(Installed(stage)!=Version.Parse(p.Version))throw new InvalidDataException("허브 버전 불일치");
+   var hashes=Files.Select(n=>Engine.Sha(Path.Combine(stage,n))).ToArray();
+   if(Installed(root)!=previous)throw new IOException("설치 상태 변경");
+   foreach(var name in Files){
+    Ready();
+    File.Replace(Path.Combine(stage,name),Path.Combine(root,name),Path.Combine(backup,name));
+    changed++;
+    if(Engine.Sha(Path.Combine(root,name))!=hashes[changed-1])throw new IOException(name);
+   }
+   return backup;
+  } catch(Exception ex){
+   for(int i=changed-1;i>=0;i--){
+    var n=Files[i];
+    try{File.Copy(Path.Combine(backup,n),Path.Combine(root,n),true);}
+    catch(Exception restore){throw new IOException("수동 복구 필요 · "+backup,restore);}
+   }
+   throw new IOException("허브 업데이트 중단 · "+ex.Message,ex);
+  } finally {
+   try{foreach(var n in Files)File.Delete(Path.Combine(stage,n));Directory.Delete(stage);}catch(IOException){}
+  }
+ }
+}
+
+public partial class Manager {
+ void HubPanel(){
+  var p=Target(stable.Single(x=>x.Name==TallyHub.Name));
+  var root=pref.TallyRoot;
+  Version? v=null;
+  try{v=TallyHub.Installed(root);}catch(Exception){}
+  var title=new StackPanel();
+  title.Children.Add(Text(p.Name+"   ·   "+(v==null?"기존 폴더 선택":"설치 "+v)+"   /   배포 "+p.Version,15,White,true));
+  title.Children.Add(Text(root==""?"기존 설정과 OBS 브리지는 그대로 유지합니다.":root,12,Gray));
+  var folder=Btn("허브 폴더",()=>{
+   var dlg=new OpenFolderDialog{Title="기존 vtally-web-obs.exe와 vtally-server-obs.exe가 있는 hub 폴더"};
+   if(dlg.ShowDialog(this)!=true)return;
+   TallyHub.Installed(dlg.FolderName);
+   pref.TallyRoot=dlg.FolderName;pref.Save();ShowPage(0);
+  });
+  var newer=v!=null&&v<Version.Parse(p.Version);
+  var update=Btn(v==null?"경로 필요":newer?"업데이트":v==Version.Parse(p.Version)?"최신":"상위 버전",()=>{
+   if(v==null||!Confirm($"SJ-Tally Hub {v} → {p.Version}\n{root}\n실행 파일 두 개만 백업 후 교체합니다. 설정 파일은 유지됩니다. 계속할까요?"))return;
+   Work("허브 다운로드 중…",async ()=>{
+    var zip=await Online.Verified(p,Meter(p.Name));
+    try{
+     var backup=await Task.Run(()=>TallyHub.Update(p,zip,root,v));
+     foot.Text="허브 업데이트 완료 · 백업 "+backup;
+    }finally{File.Delete(zip);}
+   });
+  },newer);
+  update.IsEnabled=newer;
+  Add(Box(Pair(title,Line(folder,update,Btn("변경내역",()=>Browse(p.Link)))),"#23334B",12));
+ }
+}

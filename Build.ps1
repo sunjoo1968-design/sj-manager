@@ -35,6 +35,7 @@ if($RefreshCatalog -or $CatalogOnly){
  $pro=Get-Content "$ws/90-Releases/Controller-Pro.json" -Raw|ConvertFrom-Json
  $rows+=[ordered]@{Name='SJ-Controller Pro';Module='';Legacy='';Repo=$pro.repo;Tag=$pro.tag;Version=$pro.version;Asset=$pro.file;Hash=$pro.sha256;Dll=''}
  if($rows.Count -ne 10){throw 'catalog count'}
+ $rows+=@((Get-Content "$PSScriptRoot/catalog.json" -Raw|ConvertFrom-Json)|Where-Object Name -eq 'SJ-Tally Hub')
  if($CatalogOnly){return $rows}
  $rows|ConvertTo-Json|Set-Content "$PSScriptRoot/catalog.json" -Encoding utf8
 }
@@ -53,6 +54,6 @@ Copy-Item "$work/out/SJ-Manager.exe" $stage -Force
 Copy-Item "$PSScriptRoot/README.md" $stage -Force
 $files=Get-ChildItem $stage -Recurse -File|Where-Object Name -ne 'SHA256SUMS.txt'
 $files|ForEach-Object {"$((Get-FileHash $_.FullName).Hash)  $([IO.Path]::GetRelativePath($stage,$_.FullName))"}|Set-Content "$stage/SHA256SUMS.txt" -Encoding ascii
-$dist="$ws/90-Releases/Local/SJ-Manager-v0.2.4-OBS33-win64.zip"
+$dist="$ws/90-Releases/Local/SJ-Manager-v0.2.5-OBS33-win64.zip"
 Compress-Archive "$stage/*" $dist -Force
 Get-FileHash $dist

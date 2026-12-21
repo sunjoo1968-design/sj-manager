@@ -25,6 +25,7 @@ public record Package(string Name,string Module,string Legacy,string Repo,string
 }
 public sealed class Preferences {
  public string Root {get;set;}=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"obs-studio");
+ public string TallyRoot {get;set;}="";
  public bool Auto {get;set;}=true;
  public bool Latest {get;set;}=true;
  public HashSet<string> Hold {get;set;}=new();
@@ -40,10 +41,10 @@ public sealed class Preferences {
  public void Save(){Directory.CreateDirectory(Home);File.WriteAllText(FileName+".tmp",JsonSerializer.Serialize(this));File.Move(FileName+".tmp",FileName,true);}
 }
 public static partial class Online {
- static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.4"}}};
+ static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.5"}}};
  public record Feed(int Schema,Package[] Products);
  public record Result(Package[] Products,string Status,bool OnlineNow){
-  public Package? Update=>Products.FirstOrDefault(x=>x.Name=="SJ-Manager"&&Version.Parse(x.Version)>Version.Parse("0.2.4"));
+  public Package? Update=>Products.FirstOrDefault(x=>x.Name=="SJ-Manager"&&Version.Parse(x.Version)>Version.Parse("0.2.5"));
  }
  const string FeedUrl="https://raw.githubusercontent.com/sunjoo1968-design/sj-update-catalog/main/catalog.json";
  internal static Package[] ReadFeed(byte[] bytes){
@@ -51,8 +52,9 @@ public static partial class Online {
   var data=JsonSerializer.Deserialize<Feed>(bytes)!;
   if(data.Schema!=1)throw new InvalidDataException();
   var index=data.Products.ToDictionary(x=>x.Name);
-  var manager=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.4","0.2.4","SJ-Manager-v0.2.4-OBS33-win64.zip","","");
+  var manager=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.5","0.2.5","SJ-Manager-v0.2.5-OBS33-win64.zip","","");
   return Package.Catalog().Append(manager).Select(seed=>{
+   if(seed.Name==TallyHub.Name&&!index.ContainsKey(seed.Name))return seed;
    var item=index[seed.Name];
    bool ValidHash(string h)=>Regex.IsMatch(h,@"\A[A-F0-9]{64}\z");
    if(item.Repo!=seed.Repo||!Regex.IsMatch(item.Version,@"\A\d+\.\d+\.\d+\z")||!ValidHash(item.Hash)||

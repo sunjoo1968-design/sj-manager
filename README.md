@@ -1,5 +1,9 @@
-# SJ-Manager v0.2.4 · SunjooAn
+# SJ-Manager v0.2.5 · SunjooAn
 Windows x64 · OBS Studio 33 · [최신 정식판](https://github.com/sunjoo1968-design/sj-manager/releases/latest)
+
+## v0.2.5 SJ-Tally Hub 업데이트
+
+플러그인 관리에서 허브 폴더를 눌러 기존 vtally-web-obs.exe와 vtally-server-obs.exe가 있는 폴더를 선택하세요. 매니저 시작 시 자동 버전 확인을 켜거나 버전 확인을 누르세요. 방송을 마치고 OBS와 허브를 종료한 뒤 업데이트를 누릅니다. 공개 패키지의 SHA-256 및 트레이 버전을 확인하고 두 실행 파일만 교체합니다. 설정, OBS 브리지, 펌웨어는 유지합니다. 복구하려면 OBS와 허브를 종료하고 기존 hub 폴더 아래 SJ-Backup 폴더에서 두 실행 파일을 복사하세요. 이 기능은 최초 설치용이 아닙니다.
 
 ## v0.2.4 통합 업데이트와 Stream Deck
 공개 통합 목록을 한 번 조회합니다. 실패 시 마지막으로 검증한 목록 또는 내장 목록을 사용합니다. 관리 및 진단 화면의 Stream Deck 영역에서 SJ-Controller Pro를 설치하세요. SHA-256, 플러그인 ID와 버전 확인 후 Stream Deck 앱에서 승인합니다. 설치 상태가 자동으로 갱신됩니다.

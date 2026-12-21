@@ -7,6 +7,7 @@ namespace SJ;
 static class Checks {
  static void Assert(bool ok,string text){if(!ok)throw new Exception(text);Console.WriteLine("PASS "+text);}
  [STAThread] public static void Main(string[] args){
+  if(args.FirstOrDefault()=="--hub"){HubChecks.Run(args);return;}
   var root=Path.Combine(Path.GetTempPath(),"manager-check-"+Guid.NewGuid());
   string bin=Path.Combine(root,"bin","64bit");Directory.CreateDirectory(bin);
   foreach(string file in new[]{"obs64.exe","obs.dll"})File.Copy(Path.Combine(args[0],"bin","64bit",file),Path.Combine(bin,file));
@@ -23,9 +24,9 @@ static class Checks {
   catch(InvalidDataException){Assert(true,"reject incorrect Stream Deck version");}
   if(args.Length>3){
    var feedCheck=Online.CatalogUpdate().GetAwaiter().GetResult();
-   Assert(feedCheck.OnlineNow&&feedCheck.Products.Length==11,"public catalog 11 products");
+   Assert(feedCheck.OnlineNow&&feedCheck.Products.Length==12,"public catalog 12 products");
   }
-  Assert(engine.Portable&&engine.Base==root&&all.Length==10&&all.Count(p=>p.Native)==7,"clean portable OBS with 7 native + 3 external");
+  Assert(engine.Portable&&engine.Base==root&&all.Length==11&&all.Count(p=>p.Native)==7,"clean portable OBS with 7 native + 4 external");
   var ordinary=new Engine(Path.Combine(root,"standard"));
   Assert(ordinary.Plugins==Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"obs-studio","plugins"),"ProgramData default");
   foreach(var k in new[]{"profiles","scenes"}){
@@ -37,7 +38,7 @@ static class Checks {
    try{engine.RestoreSettings(k,bak);throw new Exception("bad restore");}catch(System.Security.Cryptography.CryptographicException){}
    Assert(File.ReadAllText(path)=="개인 설정",k+" corrupt protected");
   }
-  foreach(var p in all)Assert(Online.Entries(p,Online.Included[p.Name]).Length>=2,p.Name+" embedded history");
+  foreach(var p in all)Assert(Online.Entries(p,Online.Included[p.Name]).Length>=(p.Name==TallyHub.Name?1:2),p.Name+" embedded history");
   foreach(var p in all.Where(p=>p.Native)){
    Assert(engine.Installed(p)=="—",p.Name+" missing");
    string zip=Path.Combine(args[1],p.Asset);
@@ -110,11 +111,11 @@ static class Checks {
   engine.Register();Assert(engine.Registered,"launcher registration");
   engine.Register(true);Assert(engine.Registered,"existing launcher upgrade");
   var testRelease=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.1.0","0.1.0","SJ-Manager-v0.1.0-OBS33-win64.zip","","");
-  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.4-OBS33-win64.zip");
+  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.5-OBS33-win64.zip");
   var hash=Engine.Sha(pkg);
-  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.4","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.4-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
+  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.5","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.5-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
   var found=Online.ParseReleases([testRelease],sample.Replace("HASH",hash)).Single();
-  Assert(found.Version=="0.2.4"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
+  Assert(found.Version=="0.2.5"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
   var app=new Application();
   var w=new Manager(root);
   var type=typeof(Manager);
@@ -168,7 +169,7 @@ static class Checks {
   Assert(checkPopup,"release popup");
   w.Close();Console.WriteLine("PASS four views");
   if(args.Length>3){
-   foreach(var p in all)Assert(Online.History(p).GetAwaiter().GetResult().Length>=2,p.Name+" remote history");
+   foreach(var p in all)Assert(Online.History(p).GetAwaiter().GetResult().Length>=(p.Name==TallyHub.Name?1:2),p.Name+" remote history");
    var deck=all.Single(x=>x.Name=="SJ-Controller Pro");
    var deckPath=Online.Verified(deck,null).GetAwaiter().GetResult();Assert(File.Exists(deckPath),"Stream Deck verified");File.Delete(deckPath);
    foreach(var p in all.Where(p=>p.Native)){

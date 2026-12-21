@@ -47,7 +47,7 @@ public partial class Manager:Window {
  public Manager(string? path){
   pref=Preferences.Load();if(path!=null)pref.Root=path;
   engine=new Engine(pref.Root);
-  Title="SJ-Manager   •   SunjooAn   v0.2.4";Width=1140;Height=790;MinWidth=960;MinHeight=640;
+  Title="SJ-Manager   •   SunjooAn   v0.2.5";Width=1140;Height=790;MinWidth=960;MinHeight=640;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Malgun Gothic");FontSize=14;Background=ColorOf("#191D26");
   Resources.Add(typeof(Button),XamlReader.Parse("""
    <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button">
@@ -65,7 +65,7 @@ public partial class Manager:Window {
   var root=new DockPanel{Background=Background};Content=root;
   var rail=new DockPanel{Width=201,Background=ColorOf("#11151E")};DockPanel.SetDock(rail,Dock.Left);root.Children.Add(rail);
   var logo=Line(Text("☷",26,"#508AFF",true),Text("SJ-Manager",20,White,true));logo.Margin=new Thickness(17,22,0,34);DockPanel.SetDock(logo,Dock.Top);rail.Children.Add(logo);
-  var credit=Text("SunjooAn   ·   v0.2.4",13,Gray);credit.Margin=new Thickness(22);DockPanel.SetDock(credit,Dock.Bottom);rail.Children.Add(credit);
+  var credit=Text("SunjooAn   ·   v0.2.5",13,Gray);credit.Margin=new Thickness(22);DockPanel.SetDock(credit,Dock.Bottom);rail.Children.Add(credit);
   managerStatus=Btn("매니저 확인 중…",SelfUpdate);
   managerStatus.FontSize=12;managerStatus.Margin=new Thickness(9,0,9,0);
   DockPanel.SetDock(managerStatus,Dock.Bottom);rail.Children.Add(managerStatus);
@@ -200,7 +200,7 @@ public partial class Manager:Window {
   var candidates=new List<Package>();var updates=new List<Package>();int present=0;
   var list=new StackPanel();
   list.Children.Add(Row(Text(""),Text("프로그램",13,Gray),Text("설치 버전",13,Gray),Text("배포 버전",13,Gray),Text("상태",13,Gray),Text("작업",13,Gray)));
-  foreach(var orig in stable.Where(x=>x.Name!="SJ-Controller Pro").OrderByDescending(p=>p.Native)){
+  foreach(var orig in stable.Where(x=>x.Name!="SJ-Controller Pro"&&x.Name!=TallyHub.Name).OrderByDescending(p=>p.Native)){
    var p=Target(orig);var cur=installed[p.Name];var held=pref.Hold.Contains(p.Name);
    bool has=Version.TryParse(cur,out var ver),missing=cur=="—",newer=has&&ver<Version.Parse(p.Version);
    if(has&&p.Native)present++;
@@ -225,7 +225,7 @@ public partial class Manager:Window {
   foreach(var entry in new[]{("설치 확인",present,Green),("업데이트",updates.Count,Gold),("미설치",stable.Count(x=>x.Native&&installed[x.Name]=="—"),"#94BEFF"),("외부 설치",2,Gray)}){
    var tile=Box(Pair(Text(entry.Item1,13,Gray),Text(entry.Item2.ToString(),22,entry.Item3,true)),Pane,12);tile.Margin=new Thickness(0,0,7,10);stats.Children.Add(tile);
   }
-  Add(stats);DeckPanel();
+  Add(stats);DeckPanel();HubPanel();
   if(results.Count>0)Add(Box(Pair(Text(string.Join("\n",results),13),Btn("닫기",()=>{results.Clear();ShowPage(0);})),Pane,10));
   Add(Box(list,Pane,5));
   void Select(IEnumerable<Package> items){selection.Clear();foreach(var p in items)selection.Add(p.Name);ShowPage(0);}
@@ -315,7 +315,7 @@ public partial class Manager:Window {
    c.Margin=new Thickness(0,0,0,20);grid.Children.Add(c);
   }
   Add(Box(grid));Add(Box(Pair(Text("방송 안정판은 이 PC에 검증한 파일을 보관합니다.",13,Gray),Btn("방송 안정판 지정",ManageStable))));
-  Add(Box(Pair(Text("SJ-Manager   v0.2.4",14,White,true),Btn("자체 업데이트 확인",SelfUpdate))));
+  Add(Box(Pair(Text("SJ-Manager   v0.2.5",14,White,true),Btn("자체 업데이트 확인",SelfUpdate))));
   Buttons(Text(last,13,Gray),Btn("설정 저장",()=>{pref.Save();foot.Text="설정 저장 완료";ShowPage(0);if(pref.Latest)RefreshOnline();},true));
  }
  [STAThread] public static int Main(string[] args){

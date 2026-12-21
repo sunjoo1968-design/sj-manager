@@ -1,5 +1,11 @@
 # SJ-Manager · SunjooAn
 
+## SJ-Manager v0.2.5
+
+SJ-Tally Hub 1.9.1부터 GitHub 로그인 없이 업데이트할 수 있습니다. 플러그인 관리에서 기존 hub 폴더를 한 번 선택하세요. 시작 시 자동 버전 확인을 지원합니다. 방송 종료 후 OBS와 허브를 종료하고 업데이트를 누르면 두 실행 파일을 백업하고 교체합니다. 사용자 설정과 OBS 브리지는 유지합니다.
+
+SunjooAn · Windows x64 · OBS 33
+
 ## SJ-Manager v0.2.3
 SunjooAn
 ### 신규 기능
