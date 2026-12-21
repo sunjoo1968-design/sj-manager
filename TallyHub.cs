@@ -82,10 +82,11 @@ public partial class Manager {
   var title=new StackPanel();
   title.Children.Add(Text(p.Name+"   ·   "+(v==null?"허브 미연결":"설치 "+v)+"   /   배포 "+p.Version,15,White,true));
   title.Children.Add(Text((TallySetup.HasBridge(engine)?"브리지 설치됨":"브리지 미설치")+"   ·   "+root,12,Gray));
-  var folder=Btn("허브 폴더",()=>{
-   var dlg=new OpenFolderDialog{Title="기존 vtally-web-obs.exe와 vtally-server-obs.exe가 있는 hub 폴더"};
+  var folder=Btn(v==null?"설치 경로 선택":"허브 폴더",()=>{
+   var dlg=new OpenFolderDialog{Title=v==null?"새로 설치할 빈 폴더 또는 기존 허브 폴더 선택":"기존 허브 폴더 선택"};
    if(dlg.ShowDialog(this)!=true)return;
-   TallyHub.Installed(dlg.FolderName);
+   Engine.Guard(dlg.FolderName);
+   if(v!=null||!TallySetup.Vacant(dlg.FolderName))TallyHub.Installed(dlg.FolderName);
    pref.TallyRoot=dlg.FolderName;pref.Save();ShowPage(0);
   });
   var newer=v!=null&&v<Version.Parse(p.Version);

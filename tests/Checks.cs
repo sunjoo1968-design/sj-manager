@@ -117,11 +117,11 @@ static class Checks {
   engine.Register();Assert(engine.Registered,"launcher registration");
   engine.Register(true);Assert(engine.Registered,"existing launcher upgrade");
   var testRelease=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.1.0","0.1.0","SJ-Manager-v0.1.0-OBS33-win64.zip","","");
-  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.7-OBS33-win64.zip");
+  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.8-OBS33-win64.zip");
   var hash=Engine.Sha(pkg);
-  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.7","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.7-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
+  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.8","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.8-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
   var found=Online.ParseReleases([testRelease],sample.Replace("HASH",hash)).Single();
-  Assert(found.Version=="0.2.7"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
+  Assert(found.Version=="0.2.8"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
   var app=new Application();
   var w=new Manager(root);
   var type=typeof(Manager);

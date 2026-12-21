@@ -15,6 +15,7 @@ static class SetupChecks {
    if(!e.Portable||!bridge.StartsWith(root))throw new Exception("portable only");
    try{TallySetup.Install(e,hub,args[2],"INVALID");throw new Exception("invalid hash");}catch(InvalidDataException){}
    Assert(!Directory.Exists(hub)&&!Directory.Exists(bridge),"bad package leaves no install");
+   Directory.CreateDirectory(hub);
    Install(hub);
    Assert(TallySetup.HasBridge(e)&&TallyHub.Installed(hub)==new Version(1,9,1)&&File.Exists(Path.Combine(bridge,"data","manifest.json")),"fresh OBS 33 bridge and hub");
    var saved=new Dictionary<string,string>();

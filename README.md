@@ -1,5 +1,11 @@
-# SJ-Manager v0.2.7 · SunjooAn
+# SJ-Manager v0.2.8 · SunjooAn
 Windows x64 · OBS Studio 33 · [최신 정식판](https://github.com/sunjoo1968-design/sj-manager/releases/latest)
+
+## SJ-Manager v0.2.8
+
+SJ-Tally 최초 설치 전에 ‘설치 경로 선택’을 눌러 원하는 빈 폴더를 지정할 수 있습니다. 선택한 폴더에 직접 설치합니다. 선택을 생략하면 기본 위치를 사용합니다. 이미 사용하던 허브가 있으면 기존 실행 파일 두 개가 있는 폴더를 선택하세요. 기존 설정과 펌웨어를 유지합니다.
+
+SunjooAn · Windows x64 · OBS 33
 
 ## SJ-Manager v0.2.7
 

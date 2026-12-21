@@ -11,6 +11,28 @@ internal static class TallySetup {
  internal const string Tray="vtally-web-obs.exe";
  internal static bool HasBridge(Engine e)=>File.Exists(Path.Combine(Bridge(e),"sj-tally.dll"));
  static readonly string[] HubFiles=[Tray,"vtally-server-obs.exe","D3DCompiler_47_cor3.dll","PenImc_cor3.dll","PresentationNative_cor3.dll","vcruntime140_cor3.dll","wpfgfx_cor3.dll"];
+ internal static bool Vacant(string path)=>!Directory.Exists(path)||!Directory.EnumerateFileSystemEntries(path).Any();
+ static void CommitHub(string stage,string target){
+  if(!Directory.Exists(target)){Directory.Move(stage,target);return;}
+  Engine.Guard(target);
+  if(!Vacant(target))throw new IOException("빈 폴더를 선택하세요.");
+  var moved=new Stack<(string From,string To)>();
+  try{
+   foreach(var entry in Directory.GetFileSystemEntries(stage)){
+    var dest=Path.Combine(target,Path.GetFileName(entry));
+    if(Directory.Exists(entry))Directory.Move(entry,dest);else File.Move(entry,dest);
+    moved.Push((entry,dest));
+   }
+  }catch{
+   foreach(var file in moved){
+    if(Directory.Exists(file.To)){
+     foreach(var item in new[]{"LICENSE-wifi-tally-MIT","frontend.txt"})
+      File.Move(Path.Combine(file.To,item),Path.Combine(stage,item));
+    }else File.Move(file.To,file.From);
+   }
+   throw;
+  }
+ }
  internal static void Check(Engine e,string hub){
   if(!e.ObsVersion.StartsWith("33.")||!File.Exists(Path.Combine(e.Root,"bin","64bit","obs.dll")))throw new IOException("OBS 33 설치 경로를 확인하세요.");
   if(Engine.Running||TallyHub.Running)throw new IOException("OBS와 탈리 허브 종료 후 진행하세요.");
@@ -19,7 +41,8 @@ internal static class TallySetup {
   if(e.Conflicts(module).Length>0||Directory.Exists(Path.Combine(e.Plugins,"obs-tally-bridge")))
    throw new IOException("기존 브리지 경로를 확인하세요. 중복 설치하지 않습니다.");
   if(Directory.Exists(Bridge(e))&&!HasBridge(e))throw new IOException("기존 브리지 폴더가 불완전합니다. 덮어쓰지 않습니다.");
-  if(Directory.Exists(hub))TallyHub.Installed(hub);
+  if(!Path.IsPathFullyQualified(hub)||Path.GetPathRoot(hub)==hub||File.Exists(hub))throw new IOException("허브 전용 폴더를 선택하세요.");
+  if(!Vacant(hub))TallyHub.Installed(hub);
  }
  static void Write(ZipArchive zip,string source,string dest){
   var entry=zip.Entries.Single(e=>e.FullName==source);
@@ -29,7 +52,7 @@ internal static class TallySetup {
  }
  internal static void Install(Engine e,string hub,string package,string digest){
   Check(e,hub);
-  bool newHub=!Directory.Exists(hub),newBridge=!Directory.Exists(Bridge(e));
+  bool newHub=Vacant(hub),newBridge=!Directory.Exists(Bridge(e));
   if(!newHub&&!newBridge)return;
   using var input=File.OpenRead(package);
   if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input))!=digest)throw new InvalidDataException("설치 파일 SHA-256 불일치");
@@ -56,7 +79,7 @@ internal static class TallySetup {
    }
    Check(e,hub);
    if(newBridge){Directory.Move(b,Bridge(e));created.Add(Bridge(e));}
-   if(newHub)Directory.Move(h,hub);
+   if(newHub)CommitHub(h,hub);
   }catch{
    if(created.Count>0)Directory.Move(Bridge(e),b);
    throw;
@@ -73,7 +96,7 @@ public partial class Manager {
  void InstallTally(string root,bool existing){
   if(Engine.Running||TallyHub.Running)throw new IOException("OBS와 탈리 허브를 종료한 뒤 설치하세요.");
   if(!engine.ObsVersion.StartsWith("33."))throw new IOException("OBS 33 설치 경로를 확인하세요.");
-  if(!existing&&Directory.Exists(root))throw new IOException("기존 허브 폴더가 불완전합니다. 기존 파일은 유지됩니다. 허브 폴더에서 올바른 경로를 선택하세요.");
+  if(!existing&&!TallySetup.Vacant(root))throw new IOException("기존 허브 폴더가 불완전합니다. 기존 파일은 유지됩니다. 허브 폴더에서 올바른 경로를 선택하세요.");
   TallySetup.Check(engine,root);
   var target=engine;
   var hadBridge=TallySetup.HasBridge(target);
@@ -82,7 +105,7 @@ public partial class Manager {
    try{
     foot.Text="허브 및 브리지 검증 중…";
     await Task.Run(()=>{
-     if(Directory.Exists(root)!=existing||TallySetup.HasBridge(target)!=hadBridge)
+     if(TallySetup.Vacant(root)==existing||TallySetup.HasBridge(target)!=hadBridge)
       throw new IOException("설치 상태가 변경되었습니다. 다시 확인하세요.");
      TallySetup.Install(target,root,source,TallySetup.Digest);
     });
