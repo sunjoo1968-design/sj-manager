@@ -1,5 +1,13 @@
 # SJ-Manager · SunjooAn
 
+## SJ-Manager v0.2.7
+
+OBS 33을 설치하고 OBS와 탈리 허브를 종료한 뒤 플러그인 관리 → SJ-Tally Hub → 최초 설치를 누르세요. GitHub 로그인이나 ZIP 선택 없이 SJ-Tally 1.9.1 전체 패키지를 자동으로 받아 SHA-256을 확인하고 브리지와 허브를 설치합니다.
+
+기존 허브가 다른 위치에 있으면 먼저 허브 폴더를 지정하세요. 이미 설치된 구성 요소와 설정을 덮어쓰지 않습니다. 새 허브는 %LOCALAPPDATA%\SunjooAn\SJ-Tally\hub에 설치합니다. 설치 후 OBS를 시작하고 열린 폴더에서 vtally-web-obs.exe를 실행하세요. OBS WebSocket 접속과 카메라 배정은 현장 환경에 맞게 설정하세요.
+
+SunjooAn · Windows x64 · OBS 33
+
 ## SJ-Manager v0.2.6
 
 OBS 33용 SJ-Tally 브리지와 허브를 처음 설치하거나 빠진 구성 요소만 추가할 수 있습니다. 기존 허브가 있다면 먼저 ‘허브 폴더’에서 원래 위치를 지정하세요. 방송을 마치고 OBS와 허브를 종료한 뒤 ‘최초 설치’에서 권한이 있는 사용자가 준비한 SJ-Tally-v1.9.1-OBS33-win64-sj1.zip을 선택하세요. 공개 허브 업데이트 ZIP은 최초 설치용이 아닙니다.

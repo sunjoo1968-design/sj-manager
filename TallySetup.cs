@@ -1,16 +1,17 @@
 using System.IO;
 using System.IO.Compression;
-using Microsoft.Win32;
 
 namespace SJ;
 internal static class TallySetup {
  internal const string Digest="988C49AC99B53026D1B64651C3DFBA95E114058EC773A336804C029AC0DA0810";
+ internal static readonly Package Full=new("SJ-Tally","","","sunjoo1968-design/OBS-tally",
+  "obs-link-tally-v1.9.1-sj1","1.9.1","SJ-Tally-v1.9.1-OBS33-win64-sj1.zip",Digest,"");
  internal static string DefaultRoot=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SunjooAn","SJ-Tally","hub");
  internal static string Bridge(Engine engine)=>Path.Combine(engine.Plugins,"sj-tally");
  internal const string Tray="vtally-web-obs.exe";
  internal static bool HasBridge(Engine e)=>File.Exists(Path.Combine(Bridge(e),"sj-tally.dll"));
  static readonly string[] HubFiles=[Tray,"vtally-server-obs.exe","D3DCompiler_47_cor3.dll","PenImc_cor3.dll","PresentationNative_cor3.dll","vcruntime140_cor3.dll","wpfgfx_cor3.dll"];
- static void Check(Engine e,string hub){
+ internal static void Check(Engine e,string hub){
   if(!e.ObsVersion.StartsWith("33.")||!File.Exists(Path.Combine(e.Root,"bin","64bit","obs.dll")))throw new IOException("OBS 33 설치 경로를 확인하세요.");
   if(Engine.Running||TallyHub.Running)throw new IOException("OBS와 탈리 허브 종료 후 진행하세요.");
   Engine.Guard(hub);Engine.Guard(Bridge(e));
@@ -73,18 +74,19 @@ public partial class Manager {
   if(Engine.Running||TallyHub.Running)throw new IOException("OBS와 탈리 허브를 종료한 뒤 설치하세요.");
   if(!engine.ObsVersion.StartsWith("33."))throw new IOException("OBS 33 설치 경로를 확인하세요.");
   if(!existing&&Directory.Exists(root))throw new IOException("기존 허브 폴더가 불완전합니다. 기존 파일은 유지됩니다. 허브 폴더에서 올바른 경로를 선택하세요.");
-  var details=existing?"기존 허브 유지":"새 허브 위치 · "+root+"\n다른 위치에 기존 허브가 있다면 취소 후 허브 폴더를 선택하세요.";
-  if(!Confirm(details+"\nOBS 브리지 · "+TallySetup.Bridge(engine)+"\n기존 파일과 설정은 유지하고 없는 구성 요소만 설치합니다.\n\nSJ-Tally 1.9.1 전체 ZIP을 선택할까요?"))return;
-  const string asset="SJ-Tally-v1.9.1-OBS33-win64-sj1.zip";
-  var dlg=new OpenFileDialog{Title="SJ-Tally 전체 설치 ZIP 선택 · "+asset,Filter="SJ-Tally ZIP|*.zip"};
-  var downloads=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads");
-  if(Directory.Exists(downloads))dlg.InitialDirectory=downloads;
-  if(!File.Exists(Path.Combine(downloads,asset))&&Confirm("전체 ZIP이 없으면 GitHub 다운로드를 열까요? 비공개 저장소 권한이 필요합니다.\n이미 보유한 ZIP을 사용하려면 아니요를 누르세요."))
-   Browse("https://github.com/sunjoo1968-design/OBS-tally/releases/download/obs-link-tally-v1.9.1-sj1/"+asset);
-  if(dlg.ShowDialog(this)!=true)return;
-  var source=dlg.FileName;
-  Work("SJ-Tally 설치 파일 검증 중…",async ()=>{
-   await Task.Run(()=>TallySetup.Install(engine,root,source,TallySetup.Digest));
+  TallySetup.Check(engine,root);
+  var target=engine;
+  var hadBridge=TallySetup.HasBridge(target);
+  Work("SJ-Tally 설치 파일 다운로드 중…",async ()=>{
+   var source=await Online.Verified(TallySetup.Full,Meter("SJ-Tally "+TallySetup.Full.Version));
+   try{
+    foot.Text="허브 및 브리지 검증 중…";
+    await Task.Run(()=>{
+     if(Directory.Exists(root)!=existing||TallySetup.HasBridge(target)!=hadBridge)
+      throw new IOException("설치 상태가 변경되었습니다. 다시 확인하세요.");
+     TallySetup.Install(target,root,source,TallySetup.Digest);
+    });
+   }finally{File.Delete(source);}
    pref.TallyRoot=root;pref.Save();
    foot.Text="설치 완료 · OBS 시작 후 허브 폴더에서 "+TallySetup.Tray+" 실행";
    OpenDirectory(root);

@@ -7,6 +7,11 @@ namespace SJ;
 static class Checks {
  static void Assert(bool ok,string text){if(!ok)throw new Exception(text);Console.WriteLine("PASS "+text);}
  [STAThread] public static void Main(string[] args){
+  if(args.FirstOrDefault()=="--fetch-tally"){
+   var tmp=Online.Verified(TallySetup.Full,null).GetAwaiter().GetResult();
+   try{File.Copy(tmp,args[1]);}finally{File.Delete(tmp);}
+   Console.WriteLine("PASS anonymous download and SHA-256");return;
+  }
   if(args.FirstOrDefault()=="--setup"){SetupChecks.Run(args);return;}
   if(args.FirstOrDefault()=="--hub"){HubChecks.Run(args);return;}
   var root=Path.Combine(Path.GetTempPath(),"manager-check-"+Guid.NewGuid());
@@ -112,11 +117,11 @@ static class Checks {
   engine.Register();Assert(engine.Registered,"launcher registration");
   engine.Register(true);Assert(engine.Registered,"existing launcher upgrade");
   var testRelease=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.1.0","0.1.0","SJ-Manager-v0.1.0-OBS33-win64.zip","","");
-  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.6-OBS33-win64.zip");
+  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.7-OBS33-win64.zip");
   var hash=Engine.Sha(pkg);
-  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.6","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.6-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
+  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.7","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.7-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
   var found=Online.ParseReleases([testRelease],sample.Replace("HASH",hash)).Single();
-  Assert(found.Version=="0.2.6"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
+  Assert(found.Version=="0.2.7"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
   var app=new Application();
   var w=new Manager(root);
   var type=typeof(Manager);
