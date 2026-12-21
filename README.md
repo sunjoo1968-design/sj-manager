@@ -1,5 +1,13 @@
-# SJ-Manager v0.2.5 · SunjooAn
+# SJ-Manager v0.2.6 · SunjooAn
 Windows x64 · OBS Studio 33 · [최신 정식판](https://github.com/sunjoo1968-design/sj-manager/releases/latest)
+
+## SJ-Manager v0.2.6
+
+OBS 33용 SJ-Tally 브리지와 허브를 처음 설치하거나 빠진 구성 요소만 추가할 수 있습니다. 기존 허브가 있다면 먼저 ‘허브 폴더’에서 원래 위치를 지정하세요. 방송을 마치고 OBS와 허브를 종료한 뒤 ‘최초 설치’에서 권한이 있는 사용자가 준비한 SJ-Tally-v1.9.1-OBS33-win64-sj1.zip을 선택하세요. 공개 허브 업데이트 ZIP은 최초 설치용이 아닙니다.
+
+처음 설치하는 허브는 %LOCALAPPDATA%\SunjooAn\SJ-Tally\hub에 저장됩니다. 설치 후 OBS를 시작하고 ‘폴더 열기’에서 vtally-web-obs.exe를 실행하세요. 기존 설정, 펌웨어 및 이미 설치된 구성 요소는 덮어쓰지 않습니다. 최초 설치 후 허브 업데이트에는 로그인이 필요 없습니다.
+
+SunjooAn · Windows x64 · OBS 33
 
 ## v0.2.5 SJ-Tally Hub 업데이트
 

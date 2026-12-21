@@ -5,7 +5,7 @@
   <StartupObject>SJ.Checks</StartupObject>
  </PropertyGroup>
  <ItemGroup>
-  <Compile Include="../TallyHub.cs;../Engine.cs;../Main.cs;../Features.cs;../Management.cs;../Diagnostics.cs"/>
+  <Compile Include="../TallySetup.cs;../TallyHub.cs;../Engine.cs;../Main.cs;../Features.cs;../Management.cs;../Diagnostics.cs"/>
   <EmbeddedResource Include="../catalog.json" LogicalName="catalog.json"/>
   <EmbeddedResource Include="../manifest.json" LogicalName="manifest.json"/>
   <EmbeddedResource Include="../history.json" LogicalName="history.json"/>

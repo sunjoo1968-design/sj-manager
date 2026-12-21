@@ -54,6 +54,6 @@ Copy-Item "$work/out/SJ-Manager.exe" $stage -Force
 Copy-Item "$PSScriptRoot/README.md" $stage -Force
 $files=Get-ChildItem $stage -Recurse -File|Where-Object Name -ne 'SHA256SUMS.txt'
 $files|ForEach-Object {"$((Get-FileHash $_.FullName).Hash)  $([IO.Path]::GetRelativePath($stage,$_.FullName))"}|Set-Content "$stage/SHA256SUMS.txt" -Encoding ascii
-$dist="$ws/90-Releases/Local/SJ-Manager-v0.2.5-OBS33-win64.zip"
+$dist="$ws/90-Releases/Local/SJ-Manager-v0.2.6-OBS33-win64.zip"
 Compress-Archive "$stage/*" $dist -Force
 Get-FileHash $dist

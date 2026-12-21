@@ -76,12 +76,12 @@ internal static class TallyHub {
 public partial class Manager {
  void HubPanel(){
   var p=Target(stable.Single(x=>x.Name==TallyHub.Name));
-  var root=pref.TallyRoot;
+  var root=string.IsNullOrEmpty(pref.TallyRoot)?TallySetup.DefaultRoot:pref.TallyRoot;
   Version? v=null;
   try{v=TallyHub.Installed(root);}catch(Exception){}
   var title=new StackPanel();
-  title.Children.Add(Text(p.Name+"   ·   "+(v==null?"기존 폴더 선택":"설치 "+v)+"   /   배포 "+p.Version,15,White,true));
-  title.Children.Add(Text(root==""?"기존 설정과 OBS 브리지는 그대로 유지합니다.":root,12,Gray));
+  title.Children.Add(Text(p.Name+"   ·   "+(v==null?"허브 미연결":"설치 "+v)+"   /   배포 "+p.Version,15,White,true));
+  title.Children.Add(Text((TallySetup.HasBridge(engine)?"브리지 설치됨":"브리지 미설치")+"   ·   "+root,12,Gray));
   var folder=Btn("허브 폴더",()=>{
    var dlg=new OpenFolderDialog{Title="기존 vtally-web-obs.exe와 vtally-server-obs.exe가 있는 hub 폴더"};
    if(dlg.ShowDialog(this)!=true)return;
@@ -100,6 +100,14 @@ public partial class Manager {
    });
   },newer);
   update.IsEnabled=newer;
-  Add(Box(Pair(title,Line(folder,update,Btn("변경내역",()=>Browse(p.Link)))),"#23334B",12));
+  var actions=Line(folder);
+  if(v==null||!TallySetup.HasBridge(engine))
+   actions.Children.Add(Btn(v==null?(TallySetup.HasBridge(engine)?"허브 설치":"최초 설치"):"브리지 설치",()=>InstallTally(root,v!=null),true));
+  if(v!=null){
+   actions.Children.Add(update);
+   actions.Children.Add(Btn("폴더 열기",()=>OpenDirectory(root)));
+  }
+  actions.Children.Add(Btn("변경내역",()=>Browse(p.Link)));
+  Add(Box(Pair(title,actions),"#23334B",12));
  }
 }
