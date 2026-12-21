@@ -3,9 +3,8 @@ using System.IO.Compression;
 
 namespace SJ;
 internal static class TallySetup {
- internal const string Digest="988C49AC99B53026D1B64651C3DFBA95E114058EC773A336804C029AC0DA0810";
- internal static readonly Package Full=new("SJ-Tally","","","sunjoo1968-design/OBS-tally",
-  "obs-link-tally-v1.9.1-sj1","1.9.1","SJ-Tally-v1.9.1-OBS33-win64-sj1.zip",Digest,"");
+ internal static readonly Package Full=Package.Catalog().Single(p=>p.Name==TallyHub.Name);
+ internal static string Digest=>Full.Hash;
  internal static string DefaultRoot=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SunjooAn","SJ-Tally","hub");
  internal static string Bridge(Engine engine)=>Path.Combine(engine.Plugins,"sj-tally");
  internal const string Tray="vtally-web-obs.exe";
@@ -50,6 +49,63 @@ internal static class TallySetup {
   Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
   entry.ExtractToFile(dest);
  }
+ internal static Version BridgeVersion(string dir){
+  var manifest=Path.Combine(dir,"data","manifest.json");
+  Engine.Guard(Path.Combine(dir,"data"));
+  foreach(var path in new[]{manifest,Path.Combine(dir,"sj-tally.dll")}){
+   var f=new FileInfo(path);
+   if(!f.Exists||f.Attributes.HasFlag(FileAttributes.ReparsePoint))throw new IOException("브리지 파일 확인 필요");
+  }
+  using var json=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(manifest));
+  var m=json.RootElement;
+  if(m.GetProperty("name").GetString()!="sj-tally"||m.GetProperty("id").GetString()!="com.sunjoo.obs-link.obs-tally-bridge")
+   throw new IOException("다른 브리지입니다. 경로를 확인하세요.");
+  return Version.Parse(m.GetProperty("version").GetString()!);
+ }
+
+ // Keep the plugin directory intact. Only the DLL and its manifest belong to the updater.
+ internal static string Upgrade(Engine e,string root,Package p,string zipPath,Version hub,Version? bridge){
+  var target=Version.Parse(p.Version);
+  if(bridge==null||bridge>=target)return TallyHub.Update(p,zipPath,root,hub);
+  Check(e,root);
+  var dir=Bridge(e);
+  if(p.Name!=TallyHub.Name||p.Repo!=Full.Repo||p.Dll.Length!=64||TallyHub.Installed(root)!=hub||
+     BridgeVersion(dir)!=bridge)throw new IOException("설치 상태 또는 배포 정보 변경");
+  using var gate=new FileStream(Path.Combine(dir,".sj-bridge-update.lock"),FileMode.CreateNew,FileAccess.Write,FileShare.None,1,FileOptions.DeleteOnClose);
+  using var input=File.OpenRead(zipPath);
+  if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input))!=p.Hash)throw new InvalidDataException("패키지 검증 실패");
+  input.Position=0;
+  using var zip=new ZipArchive(input,ZipArchiveMode.Read);
+  var backup=Path.Combine(e.Backups,"sj-tally-"+bridge+"-"+Guid.NewGuid().ToString("N"));
+  Engine.Guard(backup);
+  var stage=Path.Combine(backup,"new");
+  string[] files=["sj-tally.dll","data/manifest.json"];
+  var changed=new Stack<string>();
+  try{
+   foreach(var n in files)Write(zip,"plugins/sj-tally/"+n,Path.Combine(stage,n));
+   if(BridgeVersion(stage)!=target||Engine.Sha(Path.Combine(stage,files[0]))!=p.Dll)
+    throw new InvalidDataException("브리지 버전 또는 해시 불일치");
+   Directory.CreateDirectory(Path.Combine(backup,"data"));
+   if(BridgeVersion(dir)!=bridge)throw new IOException("브리지 상태 변경");
+   foreach(var n in files){
+    Check(e,root);
+    File.Replace(Path.Combine(stage,n),Path.Combine(dir,n),Path.Combine(backup,n));
+    changed.Push(n);
+   }
+   if(BridgeVersion(dir)!=target||Engine.Sha(Path.Combine(dir,files[0]))!=p.Dll)throw new IOException("브리지 확인 실패");
+   var hubBackup=hub<target?TallyHub.Update(p,zipPath,root,hub):"";
+   return backup+" "+hubBackup;
+  }catch(Exception error){
+   var failed=false;
+   foreach(var n in changed){
+    try{File.Copy(Path.Combine(backup,n),Path.Combine(dir,n),true);}
+    catch{failed=true;}
+   }
+   throw new IOException((failed?"브리지 수동 복구 필요 · "+backup:"업데이트 중단")+" · "+error.Message,error);
+  }finally{
+   try{if(Directory.Exists(stage)){Engine.Guard(stage);Directory.Delete(stage,true);}}catch(IOException){}
+  }
+ }
  internal static void Install(Engine e,string hub,string package,string digest){
   Check(e,hub);
   bool newHub=Vacant(hub),newBridge=!Directory.Exists(Bridge(e));
@@ -69,12 +125,12 @@ internal static class TallySetup {
     foreach(var name in HubFiles)Stage(h,name,"hub/"+name);
     Stage(h,"licenses/LICENSE-wifi-tally-MIT","licenses/LICENSE-wifi-tally-MIT");
     Stage(h,"licenses/frontend.txt","licenses/2.57145ae2.chunk.js.LICENSE.txt");
-    if(TallyHub.Installed(h)!=new Version(1,9,1))throw new InvalidDataException("허브 버전 불일치");
+    if(TallyHub.Installed(h)!=Version.Parse(Full.Version))throw new InvalidDataException("허브 버전 불일치");
    }
    if(newBridge){
     foreach(var name in new[]{"sj-tally.dll","data/manifest.json"})Stage(b,name,"plugins/sj-tally/"+name);
     Stage(b,"data/bridge-LICENSE","licenses/bridge-LICENSE");
-    if(Engine.Sha(Path.Combine(b,"sj-tally.dll"))!="3E0BFE1C5E422940372AC321D75FCFB4CD748105A743823148D9570E54DB0F28")throw new InvalidDataException("브리지 검증 실패");
+    if(Engine.Sha(Path.Combine(b,"sj-tally.dll"))!=Full.Dll||BridgeVersion(b)!=Version.Parse(Full.Version))throw new InvalidDataException("브리지 검증 실패");
     Directory.CreateDirectory(e.Plugins);
    }
    Check(e,hub);

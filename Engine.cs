@@ -41,10 +41,10 @@ public sealed class Preferences {
  public void Save(){Directory.CreateDirectory(Home);File.WriteAllText(FileName+".tmp",JsonSerializer.Serialize(this));File.Move(FileName+".tmp",FileName,true);}
 }
 public static partial class Online {
- static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.9"}}};
+ static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.10"}}};
  public record Feed(int Schema,Package[] Products);
  public record Result(Package[] Products,string Status,bool OnlineNow){
-  public Package? Update=>Products.FirstOrDefault(x=>x.Name=="SJ-Manager"&&Version.Parse(x.Version)>Version.Parse("0.2.9"));
+  public Package? Update=>Products.FirstOrDefault(x=>x.Name=="SJ-Manager"&&Version.Parse(x.Version)>Version.Parse("0.2.10"));
  }
  const string FeedUrl="https://raw.githubusercontent.com/sunjoo1968-design/sj-update-catalog/main/catalog.json";
  internal static Package[] ReadFeed(byte[] bytes){
@@ -52,7 +52,7 @@ public static partial class Online {
   var data=JsonSerializer.Deserialize<Feed>(bytes)!;
   if(data.Schema!=1)throw new InvalidDataException();
   var index=data.Products.ToDictionary(x=>x.Name);
-  var manager=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.9","0.2.9","SJ-Manager-v0.2.9-OBS33-win64.zip","","");
+  var manager=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.10","0.2.10","SJ-Manager-v0.2.10-OBS33-win64.zip","","");
   return Package.Catalog().Append(manager).Select(seed=>{
    if(seed.Name==TallyHub.Name&&!index.ContainsKey(seed.Name))return seed;
    var item=index[seed.Name];

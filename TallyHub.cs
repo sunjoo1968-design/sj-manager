@@ -79,9 +79,11 @@ public partial class Manager {
   var root=string.IsNullOrEmpty(pref.TallyRoot)?TallySetup.DefaultRoot:pref.TallyRoot;
   Version? v=null;
   try{v=TallyHub.Installed(root);}catch(Exception){}
+  Version? bridge=null;
+  try{bridge=TallySetup.BridgeVersion(TallySetup.Bridge(engine));}catch(Exception){}
   var title=new StackPanel();
   title.Children.Add(Text(p.Name+"   ·   "+(v==null?"허브 미연결":"설치 "+v)+"   /   배포 "+p.Version,15,White,true));
-  title.Children.Add(Text((TallySetup.HasBridge(engine)?"브리지 설치됨":"브리지 미설치")+"   ·   "+root,12,Gray));
+  title.Children.Add(Text((bridge!=null?"브리지 "+bridge:TallySetup.HasBridge(engine)?"브리지 확인 필요":"브리지 미설치")+"   ·   "+root,12,Gray));
   var folder=Btn(v==null?"설치 경로 선택":"허브 폴더",()=>{
    var dlg=new OpenFolderDialog{Title=v==null?"새로 설치할 빈 폴더 또는 기존 허브 폴더 선택":"기존 허브 폴더 선택"};
    if(dlg.ShowDialog(this)!=true)return;
@@ -89,14 +91,18 @@ public partial class Manager {
    if(v!=null||!TallySetup.Vacant(dlg.FolderName))TallyHub.Installed(dlg.FolderName);
    pref.TallyRoot=dlg.FolderName;pref.Save();ShowPage(0);
   });
-  var newer=v!=null&&v<Version.Parse(p.Version);
-  var update=Btn(v==null?"경로 필요":newer?"업데이트":v==Version.Parse(p.Version)?"최신":"상위 버전",()=>{
-   if(v==null||!Confirm($"SJ-Tally Hub {v} → {p.Version}\n{root}\n실행 파일 두 개만 백업 후 교체합니다. 설정 파일은 유지됩니다. 계속할까요?"))return;
-   Work("허브 다운로드 중…",async ()=>{
+  var hubNew=v!=null&&v<Version.Parse(p.Version);
+  var bridgeNew=bridge!=null&&bridge<Version.Parse(p.Version);
+  var newer=v!=null&&(hubNew||bridgeNew);
+  var parts=hubNew?(bridgeNew?"허브 + 브리지":"허브"):"브리지";
+  var target=engine;
+  var update=Btn(v==null?"경로 필요":newer?(bridgeNew&&!hubNew?"브리지 업데이트":"업데이트"):v==Version.Parse(p.Version)?"최신":"상위 버전",()=>{
+   if(v==null||!Confirm($"SJ-Tally {parts} → {p.Version}\n{root}\n업데이트 대상 파일을 백업 후 교체합니다. 설정 파일은 유지됩니다. 계속할까요?"))return;
+   Work("SJ-Tally 다운로드 중…",async ()=>{
     var zip=await Online.Verified(p,Meter(p.Name));
     try{
-     var backup=await Task.Run(()=>TallyHub.Update(p,zip,root,v));
-     foot.Text="허브 업데이트 완료 · 백업 "+backup;
+     var backup=await Task.Run(()=>TallySetup.Upgrade(target,root,p,zip,v,bridge));
+     foot.Text=parts+" 업데이트 완료 · 백업 "+backup;
     }finally{File.Delete(zip);}
    });
   },newer);

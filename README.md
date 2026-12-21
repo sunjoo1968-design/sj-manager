@@ -1,5 +1,13 @@
-# SJ-Manager v0.2.9 · SunjooAn
+# SJ-Manager v0.2.10 · SunjooAn
 Windows x64 · OBS Studio 33 · [최신 정식판](https://github.com/sunjoo1968-design/sj-manager/releases/latest)
+
+## SJ-Manager v0.2.10
+
+SJ-Tally Hub와 OBS 33 브리지의 설치 버전을 각각 확인합니다. OBS와 허브를 종료한 뒤 버전 확인 → SJ-Tally Hub 업데이트를 누르면 필요한 구성 요소를 받아 검증하고 백업 후 교체합니다. 이미 허브만 최신 버전이면 브리지 업데이트가 표시됩니다.
+
+최초 설치는 1.10.0 허브와 브리지를 함께 설치합니다. 기존 설정과 펌웨어는 유지합니다. 허브 폴더에 실행 파일 두 개가 있는지 확인하고 잘못된 경로라면 허브 폴더를 다시 지정하세요.
+
+SunjooAn · Windows x64 · OBS 33
 
 ## SJ-Manager v0.2.9
 

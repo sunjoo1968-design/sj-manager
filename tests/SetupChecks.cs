@@ -17,7 +17,7 @@ static class SetupChecks {
    Assert(!Directory.Exists(hub)&&!Directory.Exists(bridge),"bad package leaves no install");
    Directory.CreateDirectory(hub);
    Install(hub);
-   Assert(TallySetup.HasBridge(e)&&TallyHub.Installed(hub)==new Version(1,9,1)&&File.Exists(Path.Combine(bridge,"data","manifest.json")),"fresh OBS 33 bridge and hub");
+   Assert(TallySetup.HasBridge(e)&&TallyHub.Installed(hub)==Version.Parse(TallySetup.Full.Version)&&File.Exists(Path.Combine(bridge,"data","manifest.json")),"fresh OBS 33 bridge and hub");
    var saved=new Dictionary<string,string>();
    foreach(var file in new[]{"wifi-tally.json","vtally-web-options.json","custom.ini","firmware/user.bin"}){
     var path=Path.Combine(hub,file);Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -25,6 +25,32 @@ static class SetupChecks {
    }
    var config=Path.Combine(bridge,"custom.json");
    File.WriteAllText(config,"test");
+   var pkg=TallySetup.Full;
+   var tray=Path.Combine(hub,TallySetup.Tray);
+   var dll=Path.Combine(bridge,"sj-tally.dll");
+   var manifest=Path.Combine(bridge,"data","manifest.json");
+   var oldBridge=Path.Combine(args[4],"plugins","sj-tally");
+   foreach(var n in new[]{"sj-tally.dll","data/manifest.json"})File.Copy(Path.Combine(oldBridge,n),Path.Combine(bridge,n),true);
+   foreach(var n in new[]{TallySetup.Tray,"vtally-server-obs.exe"})File.Copy(Path.Combine(args[3],n),Path.Combine(hub,n),true);
+   var prev=TallyHub.Installed(hub);
+   var bv=TallySetup.BridgeVersion(bridge);
+   var prior=new[]{dll,manifest,tray,Path.Combine(hub,"vtally-server-obs.exe"),config}.ToDictionary(x=>x,Engine.Sha);
+   void Upgrade(Package p)=>TallySetup.Upgrade(e,hub,p,args[2],prev,bv);
+   void Reject(Package p){
+    try{Upgrade(p);throw new Exception("accepted");}catch(Exception err)when(err is IOException or InvalidDataException){}
+    Assert(prior.All(x=>Engine.Sha(x.Key)==x.Value),"rollback both components");
+   }
+   Reject(pkg with{Dll=new string('0',64)});
+   foreach(var path in new[]{manifest,tray}){
+    using var handle=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+    Reject(pkg);
+   }
+   Upgrade(pkg);
+   Assert(TallyHub.Installed(hub).ToString()==pkg.Version&&Engine.Sha(dll)==pkg.Dll&&saved.All(x=>Engine.Sha(x.Key)==x.Value),"combined upgrade + all settings");
+   foreach(var n in new[]{"sj-tally.dll","data/manifest.json"})File.Copy(Path.Combine(oldBridge,n),Path.Combine(bridge,n),true);
+   var trayTime=File.GetLastWriteTimeUtc(tray);
+   TallySetup.Upgrade(e,hub,pkg,args[2],TallyHub.Installed(hub),bv);
+   Assert(File.GetLastWriteTimeUtc(tray)==trayTime&&Engine.Sha(dll)==pkg.Dll,"bridge only");
    Install(hub);Install(Path.Combine(root,"second"));
    Assert(File.ReadAllText(config)=="test","existing bridge preserved");
    Directory.Move(bridge,Path.Combine(root,"original"));
