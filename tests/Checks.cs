@@ -7,6 +7,16 @@ namespace SJ;
 static class Checks {
  static void Assert(bool ok,string text){if(!ok)throw new Exception(text);Console.WriteLine("PASS "+text);}
  [STAThread] public static void Main(string[] args){
+  if(args.FirstOrDefault()=="--fresh"){
+   using var first=Online.FreshRequest();
+   using var second=Online.FreshRequest();
+   Assert(first.RequestUri!=second.RequestUri && first.Headers.CacheControl is {NoCache:true,NoStore:true} && first.Headers.CacheControl.MaxAge==TimeSpan.Zero,"unique URL and cache bypass");
+   for(int i=0;i<2;i++){
+    var result=Online.CatalogUpdate().GetAwaiter().GetResult();
+    Assert(result.OnlineNow && result.Products.Length==12,result.Status);
+   }
+   return;
+  }
   if(args.FirstOrDefault()=="--fetch-tally"){
    var tmp=Online.Verified(TallySetup.Full,null).GetAwaiter().GetResult();
    try{File.Copy(tmp,args[1]);}finally{File.Delete(tmp);}
@@ -117,11 +127,11 @@ static class Checks {
   engine.Register();Assert(engine.Registered,"launcher registration");
   engine.Register(true);Assert(engine.Registered,"existing launcher upgrade");
   var testRelease=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.1.0","0.1.0","SJ-Manager-v0.1.0-OBS33-win64.zip","","");
-  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.8-OBS33-win64.zip");
+  var pkg=Path.Combine(args[1],"..","Local","SJ-Manager-v0.2.9-OBS33-win64.zip");
   var hash=Engine.Sha(pkg);
-  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.8","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.8-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
+  var sample="""[{"draft":false,"prerelease":false,"tag_name":"v0.2.9","body":"변경 내용","published_at":"2026-12-18T01:02:03Z","assets":[{"name":"SJ-Manager-v0.2.9-OBS33-win64.zip","digest":"sha256:HASH"}]}]""";
   var found=Online.ParseReleases([testRelease],sample.Replace("HASH",hash)).Single();
-  Assert(found.Version=="0.2.8"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
+  Assert(found.Version=="0.2.9"&&found.Notes=="변경 내용"&&File.Exists(Online.PrepareUpdate(found,pkg,root)),"self-update package checked");
   var app=new Application();
   var w=new Manager(root);
   var type=typeof(Manager);

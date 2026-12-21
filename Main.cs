@@ -47,7 +47,7 @@ public partial class Manager:Window {
  public Manager(string? path){
   pref=Preferences.Load();if(path!=null)pref.Root=path;
   engine=new Engine(pref.Root);
-  Title="SJ-Manager   •   SunjooAn   v0.2.8";Width=1140;Height=790;MinWidth=960;MinHeight=640;
+  Title="SJ-Manager   •   SunjooAn   v0.2.9";Width=1140;Height=790;MinWidth=960;MinHeight=640;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Malgun Gothic");FontSize=14;Background=ColorOf("#191D26");
   Resources.Add(typeof(Button),XamlReader.Parse("""
    <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button">
@@ -65,7 +65,7 @@ public partial class Manager:Window {
   var root=new DockPanel{Background=Background};Content=root;
   var rail=new DockPanel{Width=201,Background=ColorOf("#11151E")};DockPanel.SetDock(rail,Dock.Left);root.Children.Add(rail);
   var logo=Line(Text("☷",26,"#508AFF",true),Text("SJ-Manager",20,White,true));logo.Margin=new Thickness(17,22,0,34);DockPanel.SetDock(logo,Dock.Top);rail.Children.Add(logo);
-  var credit=Text("SunjooAn   ·   v0.2.8",13,Gray);credit.Margin=new Thickness(22);DockPanel.SetDock(credit,Dock.Bottom);rail.Children.Add(credit);
+  var credit=Text("SunjooAn   ·   v0.2.9",13,Gray);credit.Margin=new Thickness(22);DockPanel.SetDock(credit,Dock.Bottom);rail.Children.Add(credit);
   managerStatus=Btn("매니저 확인 중…",SelfUpdate);
   managerStatus.FontSize=12;managerStatus.Margin=new Thickness(9,0,9,0);
   DockPanel.SetDock(managerStatus,Dock.Bottom);rail.Children.Add(managerStatus);
@@ -135,7 +135,7 @@ public partial class Manager:Window {
   try{
    var feed=await Online.CatalogUpdate();
    var next=feed.Update;
-   managerStatus.Content=next!=null?"업데이트 v"+next.Version:feed.OnlineNow?"매니저 최신 버전":"매니저 · 확인 실패";
+   managerStatus.Content=!feed.OnlineNow?"매니저 · 확인 실패":next!=null?"업데이트 v"+next.Version:"매니저 최신 버전";
    managerStatus.Background=ColorOf(next==null?Pane:Blue);
    managerStatus.ToolTip=feed.Status;
    return feed;
@@ -315,7 +315,7 @@ public partial class Manager:Window {
    c.Margin=new Thickness(0,0,0,20);grid.Children.Add(c);
   }
   Add(Box(grid));Add(Box(Pair(Text("방송 안정판은 이 PC에 검증한 파일을 보관합니다.",13,Gray),Btn("방송 안정판 지정",ManageStable))));
-  Add(Box(Pair(Text("SJ-Manager   v0.2.8",14,White,true),Btn("자체 업데이트 확인",SelfUpdate))));
+  Add(Box(Pair(Text("SJ-Manager   v0.2.9",14,White,true),Btn("자체 업데이트 확인",SelfUpdate))));
   Buttons(Text(last,13,Gray),Btn("설정 저장",()=>{pref.Save();foot.Text="설정 저장 완료";ShowPage(0);if(pref.Latest)RefreshOnline();},true));
  }
  [STAThread] public static int Main(string[] args){

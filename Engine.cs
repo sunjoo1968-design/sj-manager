@@ -41,10 +41,10 @@ public sealed class Preferences {
  public void Save(){Directory.CreateDirectory(Home);File.WriteAllText(FileName+".tmp",JsonSerializer.Serialize(this));File.Move(FileName+".tmp",FileName,true);}
 }
 public static partial class Online {
- static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.8"}}};
+ static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.9"}}};
  public record Feed(int Schema,Package[] Products);
  public record Result(Package[] Products,string Status,bool OnlineNow){
-  public Package? Update=>Products.FirstOrDefault(x=>x.Name=="SJ-Manager"&&Version.Parse(x.Version)>Version.Parse("0.2.8"));
+  public Package? Update=>Products.FirstOrDefault(x=>x.Name=="SJ-Manager"&&Version.Parse(x.Version)>Version.Parse("0.2.9"));
  }
  const string FeedUrl="https://raw.githubusercontent.com/sunjoo1968-design/sj-update-catalog/main/catalog.json";
  internal static Package[] ReadFeed(byte[] bytes){
@@ -52,7 +52,7 @@ public static partial class Online {
   var data=JsonSerializer.Deserialize<Feed>(bytes)!;
   if(data.Schema!=1)throw new InvalidDataException();
   var index=data.Products.ToDictionary(x=>x.Name);
-  var manager=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.8","0.2.8","SJ-Manager-v0.2.8-OBS33-win64.zip","","");
+  var manager=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.9","0.2.9","SJ-Manager-v0.2.9-OBS33-win64.zip","","");
   return Package.Catalog().Append(manager).Select(seed=>{
    if(seed.Name==TallyHub.Name&&!index.ContainsKey(seed.Name))return seed;
    var item=index[seed.Name];
@@ -68,10 +68,20 @@ public static partial class Online {
     Required=item.Required,Date=item.Date,Notes=item.Notes};
   }).ToArray();
  }
+ internal static HttpRequestMessage FreshRequest(){
+  var request=new HttpRequestMessage(HttpMethod.Get,FeedUrl+"?check="+Guid.NewGuid().ToString("N"));
+  request.Headers.CacheControl=new System.Net.Http.Headers.CacheControlHeaderValue{
+   NoCache=true,NoStore=true,MaxAge=TimeSpan.Zero
+  };
+  return request;
+ }
  public static async Task<Result> CatalogUpdate(){
   var file=Path.Combine(Preferences.Home,"public-catalog.bin");
   try{
-   var bytes=await http.GetByteArrayAsync(FeedUrl).ConfigureAwait(false);
+   using var request=FreshRequest();
+   using var response=await http.SendAsync(request).ConfigureAwait(false);
+   response.EnsureSuccessStatusCode();
+   var bytes=await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
    var products=ReadFeed(bytes);
    var tmp=file+Guid.NewGuid().ToString("N");
    try{

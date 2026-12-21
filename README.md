@@ -1,5 +1,11 @@
-# SJ-Manager v0.2.8 · SunjooAn
+# SJ-Manager v0.2.9 · SunjooAn
 Windows x64 · OBS Studio 33 · [최신 정식판](https://github.com/sunjoo1968-design/sj-manager/releases/latest)
+
+## SJ-Manager v0.2.9
+
+‘버전 확인’과 매니저 자체 업데이트 확인 시 요청마다 다른 주소와 캐시 무시 헤더로 GitHub의 공개 목록을 조회합니다. 시작할 때도 같은 방식을 사용합니다. 네트워크 조회에 실패하면 마지막 저장 목록 또는 내장 목록을 표시하고 최신 버전으로 판정하지 않습니다.
+
+SunjooAn · Windows x64 · OBS 33
 
 ## SJ-Manager v0.2.8
 
