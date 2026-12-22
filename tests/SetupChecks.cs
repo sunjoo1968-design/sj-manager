@@ -7,17 +7,23 @@ static class SetupChecks {
   foreach(var n in new[]{"obs64.exe","obs.dll"})File.Copy(Path.Combine(args[1],"bin","64bit",n),Path.Combine(bin,n));
   File.WriteAllText(Path.Combine(root,"portable_mode.txt"),"");
   var e=new Engine(root);
-  var hub=Path.Combine(root,"사용자 허브");
+  var parent=Directory.CreateDirectory(Path.Combine(root,"상위 폴더")).FullName;
+  File.WriteAllText(Path.Combine(parent,"keep.txt"),"keep");
+  var hub=TallySetup.UnderParent(parent);
   string bridge=TallySetup.Bridge(e);
-  void Install(string path)=>TallySetup.Install(e,path,args[2],TallySetup.Digest);
+  void Install(string path)=>TallySetup.Install(e,path,args[2],TallySetup.Full);
   void Assert(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("PASS "+name);}
   try{
    if(!e.Portable||!bridge.StartsWith(root))throw new Exception("portable only");
-   try{TallySetup.Install(e,hub,args[2],"INVALID");throw new Exception("invalid hash");}catch(InvalidDataException){}
+   try{TallySetup.Install(e,hub,args[2],TallySetup.Full with{Hash="INVALID"});throw new Exception("invalid hash");}catch(InvalidDataException){}
    Assert(!Directory.Exists(hub)&&!Directory.Exists(bridge),"bad package leaves no install");
-   Directory.CreateDirectory(hub);
+   Assert(TallySetup.InspectBridge(e,TallySetup.Full).Status=="미설치","missing bridge");
    Install(hub);
    Assert(TallySetup.HasBridge(e)&&TallyHub.Installed(hub)==Version.Parse(TallySetup.Full.Version)&&File.Exists(Path.Combine(bridge,"data","manifest.json")),"fresh OBS 33 bridge and hub");
+   var info=TallySetup.InspectBridge(e,TallySetup.Full);
+   Assert(info.Present&&info.Version==Version.Parse(TallySetup.Full.Version)&&File.Exists(info.Path),"bridge status and path");
+   Assert(TallySetup.UnderParent(parent)==hub&&hub==Path.Combine(parent,"SJ-Tally","hub")&&File.ReadAllText(Path.Combine(parent,"keep.txt"))=="keep","auto folder and reuse");
+   Assert(TallySetup.InspectBridge(e,TallySetup.Full with{Dll=new string('0',64)}).Blocked,"wrong DLL hash");
    var saved=new Dictionary<string,string>();
    foreach(var file in new[]{"wifi-tally.json","vtally-web-options.json","custom.ini","firmware/user.bin"}){
     var path=Path.Combine(hub,file);Directory.CreateDirectory(Path.GetDirectoryName(path)!);

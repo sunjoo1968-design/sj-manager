@@ -47,7 +47,7 @@ public partial class Manager:Window {
  public Manager(string? path){
   pref=Preferences.Load();if(path!=null)pref.Root=path;
   engine=new Engine(pref.Root);
-  Title="SJ-Manager   •   SunjooAn   v0.2.10";Width=1140;Height=790;MinWidth=960;MinHeight=640;
+  Title="SJ-Manager   •   SunjooAn   v0.2.11";Width=1140;Height=790;MinWidth=960;MinHeight=640;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Malgun Gothic");FontSize=14;Background=ColorOf("#191D26");
   Resources.Add(typeof(Button),XamlReader.Parse("""
    <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button">
@@ -65,7 +65,7 @@ public partial class Manager:Window {
   var root=new DockPanel{Background=Background};Content=root;
   var rail=new DockPanel{Width=201,Background=ColorOf("#11151E")};DockPanel.SetDock(rail,Dock.Left);root.Children.Add(rail);
   var logo=Line(Text("☷",26,"#508AFF",true),Text("SJ-Manager",20,White,true));logo.Margin=new Thickness(17,22,0,34);DockPanel.SetDock(logo,Dock.Top);rail.Children.Add(logo);
-  var credit=Text("SunjooAn   ·   v0.2.10",13,Gray);credit.Margin=new Thickness(22);DockPanel.SetDock(credit,Dock.Bottom);rail.Children.Add(credit);
+  var credit=Text("SunjooAn   ·   v0.2.11",13,Gray);credit.Margin=new Thickness(22);DockPanel.SetDock(credit,Dock.Bottom);rail.Children.Add(credit);
   managerStatus=Btn("매니저 확인 중…",SelfUpdate);
   managerStatus.FontSize=12;managerStatus.Margin=new Thickness(9,0,9,0);
   DockPanel.SetDock(managerStatus,Dock.Bottom);rail.Children.Add(managerStatus);
@@ -279,6 +279,7 @@ public partial class Manager:Window {
   Test("설치 디스크",disk.AvailableFreeSpace>1073741824,$"여유 공간 {disk.AvailableFreeSpace/1073741824d:F1} GB");
   Test("OBS 도구 메뉴",File.Exists(Path.Combine(engine.Plugins,"sj-manager","sj-manager.dll")),"SJ-Manager");
   DeckPanel();
+  HubPanel(true,report);
   foreach(var original in stable.Where(p=>p.Native))DiagnosticRow(Baseline(Target(original)),report);
   Add(Box(Text("SJ-Multiview의 프로그램·프리뷰 표시는 OBS 내부에서 동작합니다. 외부 탈리 브리지는 필수 설치 항목이 아닙니다.",13,Gray)));
   Buttons(Text("검사는 읽기 전용 · 복구 전 백업",13,Gray),Btn("보고서 저장",()=>{
@@ -315,7 +316,7 @@ public partial class Manager:Window {
    c.Margin=new Thickness(0,0,0,20);grid.Children.Add(c);
   }
   Add(Box(grid));Add(Box(Pair(Text("방송 안정판은 이 PC에 검증한 파일을 보관합니다.",13,Gray),Btn("방송 안정판 지정",ManageStable))));
-  Add(Box(Pair(Text("SJ-Manager   v0.2.10",14,White,true),Btn("자체 업데이트 확인",SelfUpdate))));
+  Add(Box(Pair(Text("SJ-Manager   v0.2.11",14,White,true),Btn("자체 업데이트 확인",SelfUpdate))));
   Buttons(Text(last,13,Gray),Btn("설정 저장",()=>{pref.Save();foot.Text="설정 저장 완료";ShowPage(0);if(pref.Latest)RefreshOnline();},true));
  }
  [STAThread] public static int Main(string[] args){
