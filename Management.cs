@@ -117,14 +117,15 @@ public partial class Manager {
   });
  }
  Window Modal(string title,int width=740,int height=600)=>new(){
-  Owner=this,Title=title+"   ·   SunjooAn v0.2.11",Background=Background,Width=width,Height=height,
+  Owner=this,Title=title+"   ·   SunjooAn v0.2.12",Background=Background,Width=width,Height=height,
   MinWidth=660,MinHeight=420,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=FontFamily,FontSize=14
  };
- void Notes(Package p,string current,bool allow){
-  var w=Modal(p.Name+" 변경 내용");
+ void Notes(Package p,string current,bool allow,string? title=null){
+  title??=p.Name;
+  var w=Modal(title+" 변경 내용");
   var panel=new DockPanel{Margin=new Thickness(22),Background=Background};
   var head=new StackPanel();
-  head.Children.Add(Text(p.Name,24,White,true));
+  head.Children.Add(Text(title,24,White,true));
   var date=p.Date;
   if(date==""&&stable.Any(x=>x.Name==p.Name&&x.Version==p.Version))date=p.Name switch{
    "SJ-Controller"=>"2026-12-16","SJ-Multiview"=>"2026-12-17",
@@ -133,7 +134,7 @@ public partial class Manager {
   DockPanel.SetDock(head,Dock.Top);panel.Children.Add(head);
   var content=Text("",15);content.LineHeight=26;
   var scrollbox=new ScrollViewer{Content=content,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(4,8,4,18)};
-  var entries=Online.Entries(p,Online.Included[p.Name]);
+  var entries=Online.Entries(p,Online.Included.GetValueOrDefault(p.Name,""));
   var local=entries.FirstOrDefault(s=>s.Split('\n')[0]==p.Name+" v"+p.Version);
   var display=local??p.Notes.Split("<details>")[0].Trim();
   if(display=="")display="등록된 설명이 없습니다.";
@@ -160,6 +161,7 @@ public partial class Manager {
    else Browse(p.Link);
   },true);
   go.IsEnabled=!p.Native||allow&&!Engine.Running&&engine.ObsVersion.StartsWith("33.");
+  if(p.Name==TallyHub.Name){history.Visibility=Visibility.Collapsed;go.Visibility=Visibility.Collapsed;}
   var buttons=Pair(history,Line(Btn("GitHub 열기",()=>Browse(p.Link)),Btn("닫기",()=>w.Close()),go));
   DockPanel.SetDock(buttons,Dock.Bottom);panel.Children.Add(buttons);panel.Children.Add(scrollbox);
   w.Content=panel;w.ShowDialog();

@@ -68,13 +68,15 @@ internal static class TallySetup {
    throw;
   }
  }
- internal static void Check(Engine e,string hub){
+ internal static void Check(Engine e,string hub,bool bridgeOnly=false){
   if(!e.ObsVersion.StartsWith("33.")||!File.Exists(Path.Combine(e.Root,"bin","64bit","obs.dll")))throw new IOException("OBS 33 설치 경로를 확인하세요.");
   if(Engine.Running||TallyHub.Running)throw new IOException("OBS와 탈리 허브 종료 후 진행하세요.");
-  Engine.Guard(hub);Engine.Guard(Bridge(e));
+  if(!bridgeOnly)Engine.Guard(hub);
+  Engine.Guard(Bridge(e));
   if(Conflicts(e).Length>0)
    throw new IOException("기존 브리지 경로를 확인하세요. 중복 설치하지 않습니다.");
   if(Directory.Exists(Bridge(e))&&!HasBridge(e))throw new IOException("기존 브리지 폴더가 불완전합니다. 덮어쓰지 않습니다.");
+  if(bridgeOnly)return;
   if(!Path.IsPathFullyQualified(hub)||Path.GetPathRoot(hub)==hub||File.Exists(hub))throw new IOException("허브 전용 폴더를 선택하세요.");
   if(!Vacant(hub))TallyHub.Installed(hub);
  }
@@ -99,12 +101,14 @@ internal static class TallySetup {
  }
 
  // Keep the plugin directory intact. Only the DLL and its manifest belong to the updater.
- internal static string Upgrade(Engine e,string root,Package p,string zipPath,Version hub,Version? bridge){
+ internal static string Upgrade(Engine e,string root,Package p,string zipPath,Version? hub,Version? bridge,bool bridgeOnly=false){
   var target=Version.Parse(p.Version);
-  if(bridge==null||bridge>=target)return TallyHub.Update(p,zipPath,root,hub);
-  Check(e,root);
+  if(bridgeOnly){
+   if(bridge==null||bridge>target||InspectBridge(e,p).Blocked)throw new IOException("브리지 상태 확인 필요");
+  }else if(bridge==null||bridge>=target)return TallyHub.Update(p,zipPath,root,hub??throw new IOException("허브 미연결"));
+  Check(e,root,bridgeOnly);
   var dir=Bridge(e);
-  if(p.Name!=TallyHub.Name||p.Repo!=Full.Repo||p.Dll.Length!=64||TallyHub.Installed(root)!=hub||
+  if(p.Name!=TallyHub.Name||p.Repo!=Full.Repo||p.Dll.Length!=64||(!bridgeOnly&&(hub==null||TallyHub.Installed(root)!=hub))||
      BridgeVersion(dir)!=bridge)throw new IOException("설치 상태 또는 배포 정보 변경");
   using var gate=new FileStream(Path.Combine(dir,".sj-bridge-update.lock"),FileMode.CreateNew,FileAccess.Write,FileShare.None,1,FileOptions.DeleteOnClose);
   using var input=File.OpenRead(zipPath);
@@ -123,12 +127,12 @@ internal static class TallySetup {
    Directory.CreateDirectory(Path.Combine(backup,"data"));
    if(BridgeVersion(dir)!=bridge)throw new IOException("브리지 상태 변경");
    foreach(var n in files){
-    Check(e,root);
+    Check(e,root,bridgeOnly);
     File.Replace(Path.Combine(stage,n),Path.Combine(dir,n),Path.Combine(backup,n));
     changed.Push(n);
    }
    if(BridgeVersion(dir)!=target||Engine.Sha(Path.Combine(dir,files[0]))!=p.Dll)throw new IOException("브리지 확인 실패");
-   var hubBackup=hub<target?TallyHub.Update(p,zipPath,root,hub):"";
+   var hubBackup=!bridgeOnly&&hub<target?TallyHub.Update(p,zipPath,root,hub!):"";
    return backup+" "+hubBackup;
   }catch(Exception error){
    var failed=false;
@@ -141,11 +145,12 @@ internal static class TallySetup {
    try{if(Directory.Exists(stage)){Engine.Guard(stage);Directory.Delete(stage,true);}}catch(IOException){}
   }
  }
- internal static void Install(Engine e,string hub,string package,Package p){
+ internal static void Install(Engine e,string hub,string package,Package p,bool bridgeOnly=false){
   if(p.Name!=Full.Name||p.Repo!=Full.Repo||p.Dll.Length!=64)throw new InvalidDataException("패키지 정보 오류");
   if(InspectBridge(e,p).Blocked)throw new IOException("기존 브리지 설치 경로와 파일을 확인하세요.");
-  Check(e,hub);
-  bool newHub=Vacant(hub),newBridge=!Directory.Exists(Bridge(e));
+  Check(e,hub,bridgeOnly);
+  bool newHub=!bridgeOnly&&Vacant(hub),newBridge=!Directory.Exists(Bridge(e));
+  if(bridgeOnly&&!newBridge)throw new IOException("브리지 설치 상태 변경");
   if(!newHub&&!newBridge)return;
   using var input=File.OpenRead(package);
   if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input))!=p.Hash)throw new InvalidDataException("설치 파일 SHA-256 불일치");
@@ -170,14 +175,14 @@ internal static class TallySetup {
     if(Engine.Sha(Path.Combine(b,"sj-tally.dll"))!=p.Dll||BridgeVersion(b)!=Version.Parse(p.Version))throw new InvalidDataException("브리지 검증 실패");
     Directory.CreateDirectory(e.Plugins);
    }
-   Check(e,hub);
+   Check(e,hub,bridgeOnly);
    if(newBridge){Directory.Move(b,Bridge(e));created.Add(Bridge(e));}
    if(newHub)CommitHub(h,hub);
   }catch{
    if(created.Count>0)Directory.Move(Bridge(e),b);
    throw;
   }finally{
-   foreach(var path in new[]{b,h}){
+   foreach(var path in newHub?new[]{b,h}:new[]{b}){
     if(!Directory.Exists(path))continue;
     try{Engine.Guard(path);Directory.Delete(path,true);}catch(IOException){}
    }

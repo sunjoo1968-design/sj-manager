@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Windows.Controls;
 using System.IO;
 namespace SJ;
 static class SetupChecks {
@@ -24,6 +26,14 @@ static class SetupChecks {
    Assert(info.Present&&info.Version==Version.Parse(TallySetup.Full.Version)&&File.Exists(info.Path),"bridge status and path");
    Assert(TallySetup.UnderParent(parent)==hub&&hub==Path.Combine(parent,"SJ-Tally","hub")&&File.ReadAllText(Path.Combine(parent,"keep.txt"))=="keep","auto folder and reuse");
    Assert(TallySetup.InspectBridge(e,TallySetup.Full with{Dll=new string('0',64)}).Blocked,"wrong DLL hash");
+   var window=new Manager(root);
+   const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+   ((Preferences)typeof(Manager).GetField("pref",flags)!.GetValue(window)!).TallyRoot=hub;
+   var list=new StackPanel();
+   typeof(Manager).GetMethod("HubPanel",flags)!.Invoke(window,[list,null]);
+   var rows=list.Children.OfType<Grid>().ToArray();
+   Assert(rows.Length==2&&rows.All(row=>row.Children.OfType<StackPanel>().Single().Children.Cast<Button>().Select(b=>b.Content.ToString()).SequenceEqual(new[]{"재설치","다운로드","변경내역"})),"WPF Tally rows and button order");
+   window.Close();
    var saved=new Dictionary<string,string>();
    foreach(var file in new[]{"wifi-tally.json","vtally-web-options.json","custom.ini","firmware/user.bin"}){
     var path=Path.Combine(hub,file);Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -35,6 +45,17 @@ static class SetupChecks {
    var tray=Path.Combine(hub,TallySetup.Tray);
    var dll=Path.Combine(bridge,"sj-tally.dll");
    var manifest=Path.Combine(bridge,"data","manifest.json");
+   var current=Version.Parse(pkg.Version);
+   var stamp=File.GetLastWriteTimeUtc(dll);
+   var copy=TallyHub.Update(pkg,args[2],hub,current,true);
+   Assert(File.Exists(Path.Combine(copy,TallySetup.Tray))&&stamp==File.GetLastWriteTimeUtc(dll)&&saved.All(x=>Engine.Sha(x.Key)==x.Value),"hub reinstall and settings");
+   var time=File.GetLastWriteTimeUtc(tray);
+   var bak=TallySetup.Upgrade(e,"",pkg,args[2],null,current,true).Trim();
+   Assert(File.Exists(Path.Combine(bak,"sj-tally.dll"))&&Engine.Sha(dll)==pkg.Dll&&time==File.GetLastWriteTimeUtc(tray)&&File.ReadAllText(config)=="test","bridge reinstall independent of hub");
+   Directory.Move(bridge,Path.Combine(root,"first"));
+   TallySetup.Install(e,"",args[2],pkg,true);
+   Assert(TallySetup.InspectBridge(e,pkg).Present&&time==File.GetLastWriteTimeUtc(tray),"standalone bridge install");
+   File.Copy(Path.Combine(root,"first","custom.json"),config);
    var oldBridge=Path.Combine(args[4],"plugins","sj-tally");
    foreach(var n in new[]{"sj-tally.dll","data/manifest.json"})File.Copy(Path.Combine(oldBridge,n),Path.Combine(bridge,n),true);
    foreach(var n in new[]{TallySetup.Tray,"vtally-server-obs.exe"})File.Copy(Path.Combine(args[3],n),Path.Combine(hub,n),true);

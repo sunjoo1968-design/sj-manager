@@ -36,10 +36,10 @@ internal static class TallyHub {
  static void Ready(){
   if(Engine.Running||Running)throw new IOException("방송 종료 후 OBS와 탈리 허브를 종료하세요.");
  }
- internal static string Update(Package p,string zipPath,string root,Version previous){
+ internal static string Update(Package p,string zipPath,string root,Version previous,bool reinstall=false){
   Ready();
   if(p.Name!=Name||p.Repo!="sunjoo1968-design/sj-tally-release"||Engine.Sha(zipPath)!=p.Hash||
-     Installed(root)!=previous||previous>=Version.Parse(p.Version))throw new IOException("업데이트 대상 또는 파일 검증 실패");
+     Installed(root)!=previous||(reinstall?previous!=Version.Parse(p.Version):previous>=Version.Parse(p.Version)))throw new IOException("업데이트 대상 또는 파일 검증 실패");
   using var gate=new FileStream(Path.Combine(root,".sj-tally-update.lock"),FileMode.CreateNew,FileAccess.Write,FileShare.None,1,FileOptions.DeleteOnClose);
   var backup=Path.Combine(root,"SJ-Backup-"+previous+"-"+Guid.NewGuid().ToString("N"));
   var stage=Path.Combine(backup,"new");
@@ -77,7 +77,7 @@ internal static class TallyHub {
 }
 
 public partial class Manager {
- void HubPanel(bool diagnostics=false,List<string>? report=null){
+ void HubPanel(StackPanel list,List<string>? report=null){
   var p=Target(stable.Single(x=>x.Name==TallyHub.Name));
   var root=string.IsNullOrEmpty(pref.TallyRoot)?TallySetup.DefaultRoot:pref.TallyRoot;
   Version? v=null;
@@ -85,25 +85,6 @@ public partial class Manager {
   var info=TallySetup.InspectBridge(engine,p);
   var bridge=info.Version;
   var target=engine;
-  var hubNew=v!=null&&v<Version.Parse(p.Version);
-  var bridgeNew=info.Present&&bridge<Version.Parse(p.Version);
-  var panel=new StackPanel();
-  var download=Btn("다운로드",()=>SavePackage(p));
-  download.ToolTip="허브와 OBS 브리지가 포함된 통합 ZIP 저장";
-  download.IsEnabled=p.Hash.Length==64;
-  panel.Children.Add(Pair(Text("SJ-Tally   ·   허브 + OBS 브리지   /   배포 "+p.Version,15,White,true),
-   Line(download,Btn("변경내역",()=>Browse(p.Link)),Btn("다시 확인",()=>ShowPage(diagnostics?1:0)))));
-  void Component(string name,string status,string path,bool ok,StackPanel buttons){
-   var label=name+"   ·   "+status;
-   report?.Add(label+"   "+path);
-   var text=new StackPanel();
-   text.Children.Add(Text(label,14,ok?Green:Gold,true));
-   text.Children.Add(Text(path,12,Gray));
-   foreach(Button b in buttons.Children)b.Margin=new System.Windows.Thickness(8,0,0,0);
-   var row=Pair(text,buttons);
-   row.Margin=new System.Windows.Thickness(0,10,0,0);
-   panel.Children.Add(row);
-  }
   void LinkHub(string path){
    Engine.Guard(path);
    TallyHub.Installed(path);
@@ -116,47 +97,58 @@ public partial class Manager {
    if(!TallySetup.Vacant(dest)){LinkHub(dest);return;}
    if(Confirm($"설치 위치\n{dest}\n하위 폴더를 만들고 설치할까요?"))InstallTally(dest,false,p);
   }
-  var hubActions=Line();
-  var bridgeActions=Line();
-  if(!diagnostics){
-   var folder=Btn(v==null?"기존 허브 연결":"허브 폴더 변경",()=>{
-    var dlg=new OpenFolderDialog{Title="기존 실행 파일 두 개가 있는 허브 폴더 선택"};
-    if(dlg.ShowDialog(this)==true)LinkHub(dlg.FolderName);
+  void Change(bool isBridge,Version? current,string action){
+   if(!isBridge&&current==null){ChooseParent();return;}
+   var name=isBridge?"OBS 브리지":"허브";
+   var path=isBridge?info.Path:root;
+   if(!Confirm($"SJ-Tally {name} {action} · {p.Version}\n{path}\n기존 설정은 유지됩니다. 계속할까요?"))return;
+   Work("SJ-Tally 다운로드 중…",async ()=>{
+    var zip=await Online.Verified(p,Meter(p.Name));
+    try{
+     var backup=await Task.Run(()=>{
+      if(!isBridge)return TallyHub.Update(p,zip,root,current!,reinstall:action=="재설치");
+      if(current!=null)return TallySetup.Upgrade(target,root,p,zip,v,bridge,bridgeOnly:true);
+      TallySetup.Install(target,root,zip,p,bridgeOnly:true);
+      return "";
+     });
+     foot.Text=name+" "+action+" 완료"+(backup==""?"":" · 백업 "+backup);
+    }finally{File.Delete(zip);}
    });
-   hubActions.Children.Add(folder);
-   if(v==null){
-    var first=Btn(info.Present?"허브 설치":"최초 설치",ChooseParent,true);
-    first.ToolTip="상위 폴더를 선택하면 SJ-Tally\\hub를 자동 생성합니다.";
-    if(TallySetup.Vacant(root))hubActions.Children.Add(Btn("지정 경로 설치",()=>{
-     if(Confirm($"허브 설치 위치\n{root}\n이 경로에 설치할까요?"))InstallTally(root,false,p);
-    }));
-    hubActions.Children.Add(first);
-   }else{
-    hubActions.Children.Add(Btn("폴더 열기",()=>OpenDirectory(root)));
-    if(!info.Present&&!info.Blocked)
-     bridgeActions.Children.Add(Btn("브리지 설치",()=>InstallTally(root,true,p),true));
-    if(hubNew||bridgeNew){
-     var parts=hubNew?(bridgeNew?"허브 + 브리지":"허브"):"브리지";
-     var update=Btn(parts+" 업데이트",()=>{
-      if(!Confirm($"SJ-Tally {parts} → {p.Version}\n{root}\n대상 파일을 백업 후 교체합니다. 설정은 유지됩니다. 계속할까요?"))return;
-      Work("SJ-Tally 다운로드 중…",async ()=>{
-       var zip=await Online.Verified(p,Meter(p.Name));
-       try{
-        var backup=await Task.Run(()=>TallySetup.Upgrade(target,root,p,zip,v,info.Present?bridge:null));
-        foot.Text=parts+" 업데이트 완료 · 백업 "+backup;
-       }finally{File.Delete(zip);}
-      });
-     },true);
-     (bridgeNew?bridgeActions:hubActions).Children.Add(update);
-    }
-   }
   }
-  if(Directory.Exists(TallySetup.Bridge(engine)))
-   bridgeActions.Children.Add(Btn("브리지 폴더",()=>OpenDirectory(TallySetup.Bridge(target))));
-  Component("SJ-Tally Hub",v==null?"미연결":(hubNew?"업데이트 가능 ":"설치됨 ")+v,
-   v==null?"최초 설치 시 상위 폴더 아래에 SJ-Tally\\hub 자동 생성 · 지정 경로 "+root:root,v!=null&&!hubNew,hubActions);
-  Component("SJ-Tally OBS 브리지",(bridge==null?"":bridge+" · ")+info.Status,info.Path,info.Present&&!bridgeNew,bridgeActions);
-  panel.Children.Add(Text("브리지 표시는 선택한 OBS의 설치 파일 기준입니다. 실제 연결은 허브의 OBS 설정에서 확인하세요.",12,Gray));
-  Add(Box(panel,"#23334B",12));
+  void Component(bool isBridge,string name,Version? version,string path){
+   var cur=version?.ToString()??"—";
+   var blocked=isBridge&&info.Blocked;
+   var action=blocked?"확인 필요":DeckAction(cur,p.Version);
+   var ok=action=="재설치";
+   var status=blocked?"확인 필요":ok?"설치됨":version==null?"미설치":action;
+   var detail=isBridge?info.Status:status;
+   report?.Add($"{name}   {cur}   {detail}   {path}");
+   var controls=Line();
+   var first=QuickButton(controls,action,()=>Change(isBridge,version,action),action is "설치" or "업데이트");
+   first.IsEnabled=!blocked&&action!="상위 버전"&&p.Hash.Length==64&&!Engine.Running&&!TallyHub.Running&&target.ObsVersion.StartsWith("33.");
+   first.ToolTip=blocked?info.Status:!isBridge&&version==null?"상위 폴더 아래 SJ-Tally\\hub 자동 생성 · 브리지도 없으면 함께 설치":"OBS 33과 허브 종료 후 "+name+"만 "+action;
+   ToolTipService.SetShowOnDisabled(first,true);
+   var download=QuickButton(controls,"다운로드",()=>SavePackage(p));
+   download.IsEnabled=p.Hash.Length==64;
+   download.ToolTip="허브와 OBS 브리지가 포함된 통합 ZIP 저장";
+   QuickButton(controls,"변경내역",()=>Notes(p,cur,false,name));
+   var row=Row(Text(""),Text(name,14,White,true),Text(cur,13,Gray),Text(p.Version),Text(status,13,ok?Green:Gold,true),controls);
+   row.ToolTip=detail+"\n"+path;
+   list.Children.Add(row);
+   if(report!=null||blocked)list.Children.Add(Text(detail+" · "+path,12,blocked?Gold:Gray));
+  }
+  Component(false,TallyHub.Name,v,root);
+  Component(true,"SJ-Tally OBS 브리지",bridge,info.Path);
+  if(report!=null){Add(Box(list,Pane,5));return;}
+  var folders=Line();
+  QuickButton(folders,v==null?"기존 허브 연결":"허브 폴더 변경",()=>{
+   var dlg=new OpenFolderDialog{Title="기존 실행 파일 두 개가 있는 허브 폴더 선택"};
+   if(dlg.ShowDialog(this)==true)LinkHub(dlg.FolderName);
+  });
+  if(v!=null)QuickButton(folders,"폴더 열기",()=>OpenDirectory(root));
+  else if(TallySetup.Vacant(root))QuickButton(folders,"지정 경로 설치",()=>{
+   if(Confirm($"허브 설치 위치\n{root}\n이 경로에 설치할까요?"))InstallTally(root,false,p);
+  });
+  list.Children.Add(Pair(Text("SJ-Tally 허브 경로   ·   "+root,12,Gray),folders));
  }
 }
