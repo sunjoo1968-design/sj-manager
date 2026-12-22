@@ -1,3 +1,4 @@
+using System.Windows.Controls;
 using System.IO;
 using System.IO.Compression;
 
@@ -60,25 +61,10 @@ internal static class TallySetup {
    }
   }catch{
    foreach(var file in moved){
-    if(Directory.Exists(file.To)){
-     foreach(var item in new[]{"LICENSE-wifi-tally-MIT","frontend.txt"})
-      File.Move(Path.Combine(file.To,item),Path.Combine(stage,item));
-    }else File.Move(file.To,file.From);
+    if(Directory.Exists(file.To))Directory.Move(file.To,file.From);else File.Move(file.To,file.From);
    }
    throw;
   }
- }
- internal static void Check(Engine e,string hub,bool bridgeOnly=false){
-  if(!e.ObsVersion.StartsWith("33.")||!File.Exists(Path.Combine(e.Root,"bin","64bit","obs.dll")))throw new IOException("OBS 33 설치 경로를 확인하세요.");
-  if(Engine.Running||TallyHub.Running)throw new IOException("OBS와 탈리 허브 종료 후 진행하세요.");
-  if(!bridgeOnly)Engine.Guard(hub);
-  Engine.Guard(Bridge(e));
-  if(Conflicts(e).Length>0)
-   throw new IOException("기존 브리지 경로를 확인하세요. 중복 설치하지 않습니다.");
-  if(Directory.Exists(Bridge(e))&&!HasBridge(e))throw new IOException("기존 브리지 폴더가 불완전합니다. 덮어쓰지 않습니다.");
-  if(bridgeOnly)return;
-  if(!Path.IsPathFullyQualified(hub)||Path.GetPathRoot(hub)==hub||File.Exists(hub))throw new IOException("허브 전용 폴더를 선택하세요.");
-  if(!Vacant(hub))TallyHub.Installed(hub);
  }
  static void Write(ZipArchive zip,string source,string dest){
   var entry=zip.Entries.Single(e=>e.FullName==source);
@@ -100,117 +86,89 @@ internal static class TallySetup {
   return Version.Parse(m.GetProperty("version").GetString()!);
  }
 
- // Keep the plugin directory intact. Only the DLL and its manifest belong to the updater.
- internal static string Upgrade(Engine e,string root,Package p,string zipPath,Version? hub,Version? bridge,bool bridgeOnly=false){
-  var target=Version.Parse(p.Version);
-  if(bridgeOnly){
-   if(bridge==null||bridge>target||InspectBridge(e,p).Blocked)throw new IOException("브리지 상태 확인 필요");
-  }else if(bridge==null||bridge>=target)return TallyHub.Update(p,zipPath,root,hub??throw new IOException("허브 미연결"));
-  Check(e,root,bridgeOnly);
-  var dir=Bridge(e);
-  if(p.Name!=TallyHub.Name||p.Repo!=Full.Repo||p.Dll.Length!=64||(!bridgeOnly&&(hub==null||TallyHub.Installed(root)!=hub))||
-     BridgeVersion(dir)!=bridge)throw new IOException("설치 상태 또는 배포 정보 변경");
-  using var gate=new FileStream(Path.Combine(dir,".sj-bridge-update.lock"),FileMode.CreateNew,FileAccess.Write,FileShare.None,1,FileOptions.DeleteOnClose);
-  using var input=File.OpenRead(zipPath);
-  if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input))!=p.Hash)throw new InvalidDataException("패키지 검증 실패");
-  input.Position=0;
-  using var zip=new ZipArchive(input,ZipArchiveMode.Read);
-  var backup=Path.Combine(e.Backups,"sj-tally-"+bridge+"-"+Guid.NewGuid().ToString("N"));
-  Engine.Guard(backup);
-  var stage=Path.Combine(backup,"new");
-  string[] files=["sj-tally.dll","data/manifest.json"];
-  var changed=new Stack<string>();
-  try{
-   foreach(var n in files)Write(zip,"plugins/sj-tally/"+n,Path.Combine(stage,n));
-   if(BridgeVersion(stage)!=target||Engine.Sha(Path.Combine(stage,files[0]))!=p.Dll)
-    throw new InvalidDataException("브리지 버전 또는 해시 불일치");
-   Directory.CreateDirectory(Path.Combine(backup,"data"));
-   if(BridgeVersion(dir)!=bridge)throw new IOException("브리지 상태 변경");
-   foreach(var n in files){
-    Check(e,root,bridgeOnly);
-    File.Replace(Path.Combine(stage,n),Path.Combine(dir,n),Path.Combine(backup,n));
-    changed.Push(n);
-   }
-   if(BridgeVersion(dir)!=target||Engine.Sha(Path.Combine(dir,files[0]))!=p.Dll)throw new IOException("브리지 확인 실패");
-   var hubBackup=!bridgeOnly&&hub<target?TallyHub.Update(p,zipPath,root,hub!):"";
-   return backup+" "+hubBackup;
-  }catch(Exception error){
-   var failed=false;
-   foreach(var n in changed){
-    try{File.Copy(Path.Combine(backup,n),Path.Combine(dir,n),true);}
-    catch{failed=true;}
-   }
-   throw new IOException((failed?"브리지 수동 복구 필요 · "+backup:"업데이트 중단")+" · "+error.Message,error);
-  }finally{
-   try{if(Directory.Exists(stage)){Engine.Guard(stage);Directory.Delete(stage,true);}}catch(IOException){}
+ internal const string BridgeName="SJ-Tally Bridge";
+ internal static readonly string[] Firmware=[
+  "ESP8266_vTally_Listener.bin","NodeMCU_V3_vTally_Listener.bin","esptool.exe",
+  "legacy-nodemcu/init.lua","legacy-nodemcu/my-app.lc","legacy-nodemcu/my-led.lc",
+  "legacy-nodemcu/my-log-buffer.lc","legacy-nodemcu/my-log.lc","legacy-nodemcu/my-settings.lc",
+  "legacy-nodemcu/my-tally.lc","legacy-nodemcu/my-wifi.lc",
+  "legacy-nodemcu/nodemcu-3.0-master_20200610-cfe68233-float.bin","legacy-nodemcu/tally-settings.ini.example"];
+ internal static bool Missing(string root)=>Firmware.Any(n=>!File.Exists(Path.Combine(root,"firmware",n)));
+ // Publish complete files without overwriting user firmware, including files created during installation.
+ internal static void Fill(ZipArchive zip,string root,Stack<string> added){
+  foreach(var name in Firmware){
+   var path=Path.Combine(root,"firmware",name);
+   Engine.Guard(path);
+   if(File.Exists(path))continue;
+   var temp=path+"."+Guid.NewGuid().ToString("N")+".part";
+   try{
+    Write(zip,"hub/firmware/"+name,temp);
+    Engine.Guard(path);
+    File.Move(temp,path);
+    added.Push(path);
+   }finally{File.Delete(temp);}
   }
  }
- internal static void Install(Engine e,string hub,string package,Package p,bool bridgeOnly=false){
-  if(p.Name!=Full.Name||p.Repo!=Full.Repo||p.Dll.Length!=64)throw new InvalidDataException("패키지 정보 오류");
-  if(InspectBridge(e,p).Blocked)throw new IOException("기존 브리지 설치 경로와 파일을 확인하세요.");
-  Check(e,hub,bridgeOnly);
-  bool newHub=!bridgeOnly&&Vacant(hub),newBridge=!Directory.Exists(Bridge(e));
-  if(bridgeOnly&&!newBridge)throw new IOException("브리지 설치 상태 변경");
-  if(!newHub&&!newBridge)return;
+ internal static void InstallHub(string hub,string package,Package p){
+  if(p.Name!=Full.Name||p.Repo!=Full.Repo)throw new InvalidDataException("허브 패키지 정보 오류");
+  if(TallyHub.Running||!Path.IsPathFullyQualified(hub)||Path.GetPathRoot(hub)==hub||File.Exists(hub)||!Vacant(hub))
+   throw new IOException("허브 종료 후 빈 설치 경로를 확인하세요.");
+  Engine.Guard(hub);
   using var input=File.OpenRead(package);
   if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input))!=p.Hash)throw new InvalidDataException("설치 파일 SHA-256 불일치");
   input.Position=0;
   using var zip=new ZipArchive(input,ZipArchiveMode.Read);
-  var id=Guid.NewGuid().ToString("N");
-  string h=hub+".stage-"+id,b=Path.Combine(e.Base,".sj-bridge-"+id);
-  var created=new List<string>();
-  void Stage(string folder,string name,string source){
-   Write(zip,source,Path.Combine(folder,name));
-  }
+  var h=hub+".stage-"+Guid.NewGuid().ToString("N");
   try{
-   if(newHub){
-    foreach(var name in HubFiles)Stage(h,name,"hub/"+name);
-    Stage(h,"licenses/LICENSE-wifi-tally-MIT","licenses/LICENSE-wifi-tally-MIT");
-    Stage(h,"licenses/frontend.txt","licenses/2.57145ae2.chunk.js.LICENSE.txt");
-    if(TallyHub.Installed(h)!=Version.Parse(p.Version))throw new InvalidDataException("허브 버전 불일치");
-   }
-   if(newBridge){
-    foreach(var name in new[]{"sj-tally.dll","data/manifest.json"})Stage(b,name,"plugins/sj-tally/"+name);
-    Stage(b,"data/bridge-LICENSE","licenses/bridge-LICENSE");
-    if(Engine.Sha(Path.Combine(b,"sj-tally.dll"))!=p.Dll||BridgeVersion(b)!=Version.Parse(p.Version))throw new InvalidDataException("브리지 검증 실패");
-    Directory.CreateDirectory(e.Plugins);
-   }
-   Check(e,hub,bridgeOnly);
-   if(newBridge){Directory.Move(b,Bridge(e));created.Add(Bridge(e));}
-   if(newHub)CommitHub(h,hub);
-  }catch{
-   if(created.Count>0)Directory.Move(Bridge(e),b);
-   throw;
-  }finally{
-   foreach(var path in newHub?new[]{b,h}:new[]{b}){
-    if(!Directory.Exists(path))continue;
-    try{Engine.Guard(path);Directory.Delete(path,true);}catch(IOException){}
-   }
-  }
+   foreach(var name in HubFiles)Write(zip,"hub/"+name,Path.Combine(h,name));
+   foreach(var file in new[]{"LICENSE-wifi-tally-MIT","frontend.txt"})Write(zip,"licenses/"+file,Path.Combine(h,"licenses",file));
+   Fill(zip,h,new());
+   if(TallyHub.Installed(h)!=Version.Parse(p.Version)||TallyHub.Running)throw new InvalidDataException("허브 버전 또는 실행 상태 확인 필요");
+   Engine.Guard(hub);
+   CommitHub(h,hub);
+  }finally{if(Directory.Exists(h)){Engine.Guard(h);Directory.Delete(h,true);}}
  }
 }
-
 public partial class Manager {
- void InstallTally(string root,bool existing,Package p){
-  if(Engine.Running||TallyHub.Running)throw new IOException("OBS와 탈리 허브를 종료한 뒤 설치하세요.");
-  if(!engine.ObsVersion.StartsWith("33."))throw new IOException("OBS 33 설치 경로를 확인하세요.");
-  if(!existing&&!TallySetup.Vacant(root))throw new IOException("기존 허브 폴더가 불완전합니다. 기존 파일은 유지됩니다. 허브 폴더에서 올바른 경로를 선택하세요.");
-  TallySetup.Check(engine,root);
+ void InstallTally(string root,Package p,Package bridge){
+  if(TallyHub.Running)throw new IOException("탈리 허브 종료 후 설치하세요.");
   var target=engine;
-  var hadBridge=TallySetup.HasBridge(target);
-  Work("SJ-Tally 설치 파일 다운로드 중…",async ()=>{
-   var source=await Online.Verified(p,Meter("SJ-Tally "+p.Version));
-   try{
-    foot.Text="허브 및 브리지 검증 중…";
-    await Task.Run(()=>{
-     if(TallySetup.Vacant(root)==existing||TallySetup.HasBridge(target)!=hadBridge)
-      throw new IOException("설치 상태가 변경되었습니다. 다시 확인하세요.");
-     TallySetup.Install(target,root,source,p);
-    });
-   }finally{File.Delete(source);}
+  var state=TallySetup.InspectBridge(target,bridge);
+  var dialog=Modal("SJ-Tally 설치",670,420);
+  var stack=new StackPanel{Margin=new System.Windows.Thickness(28)};
+  stack.Children.Add(Text("Hub 설치 위치",18,White,true));
+  stack.Children.Add(Text(root));
+  var include=Check("OBS 브리지도 함께 설치 (별도 다운로드)",true,_=>{});
+  include.Margin=new System.Windows.Thickness(0,24,0,16);
+  if(state.Status=="미설치"&&!pref.Hold.Contains(bridge.Name)){
+   include.IsEnabled=!Engine.Running&&target.ObsVersion.StartsWith("33.");
+   include.IsChecked=include.IsEnabled;
+   stack.Children.Add(include);
+   stack.Children.Add(Text(include.IsEnabled?state.Path:"OBS 33 종료 후 브리지 카드에서 설치할 수 있습니다.",13,Gray));
+  }else{
+   include.IsChecked=false;
+   stack.Children.Add(Text("OBS 브리지 · "+state.Status+" · 기존 파일 유지",13,Gray));
+  }
+  stack.Children.Add(Text("리스너 펌웨어 파일을 PC에 설치합니다. 장비에는 기록하지 않습니다.",13,Gray));
+  stack.Children.Add(Line(Btn("설치",()=>dialog.DialogResult=true,true),Btn("취소",()=>dialog.Close())));
+  dialog.Content=stack;
+  if(dialog.ShowDialog()!=true)return;
+  var both=include.IsChecked==true;
+  Work("허브 설치 파일 다운로드 중…",async ()=>{
+   var source=await Online.Verified(p,Meter("SJ-Tally Hub"));
+   try{await Task.Run(()=>TallySetup.InstallHub(root,source,p));}finally{File.Delete(source);}
    pref.TallyRoot=root;pref.Save();
-   foot.Text="설치 완료 · OBS 시작 후 허브 폴더에서 "+TallySetup.Tray+" 실행";
-   if(!existing)OpenDirectory(root);
+   if(both){
+    try{
+     var file=await Fetch(bridge);
+     try{await Task.Run(()=>{
+      if(TallySetup.InspectBridge(target,bridge).Status!="미설치")throw new IOException("브리지 상태 변경");
+      target.Install(bridge,file);
+     });}finally{File.Delete(file);}
+    }catch(Exception ex){throw new IOException("허브 설치 완료 · 브리지는 별도 설치하세요. "+ex.Message,ex);}
+   }
+   foot.Text="설치 완료 · "+TallySetup.Tray+" 실행";
+   OpenDirectory(root);
   });
  }
 }

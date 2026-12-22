@@ -1,5 +1,11 @@
-# SJ-Manager v0.2.13 · SunjooAn
+# SJ-Manager v0.2.14 · SunjooAn
 Windows x64 · OBS Studio 33 · [최신 정식판](https://github.com/sunjoo1968-design/sj-manager/releases/latest)
+
+## SJ-Manager v0.2.14 · SunjooAn
+
+- SJ-Tally 1.11.1부터 허브와 OBS 브리지가 각각 전용 ZIP으로 설치됩니다. 먼저 매니저를 업데이트하세요. 브리지는 허브 없이 설치할 수 있으며 미설치 선택과 업데이트만 선택에 포함됩니다.
+- 허브 최초 설치 시 브리지 함께 설치 여부를 선택합니다. 허브 업데이트·재설치 시 누락된 리스너 펌웨어 파일만 자동 보충합니다. 기존 설정, 사용자 펌웨어와 장비는 변경하지 않습니다.
+- 허브 설치 전에는 허브를, 브리지 설치 전에는 OBS를 종료하세요. 상위 폴더 아래에 SJ-Tally\hub를 만듭니다.
 
 ## SJ-Manager v0.2.13
 

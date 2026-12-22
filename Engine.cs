@@ -41,10 +41,10 @@ public sealed class Preferences {
  public void Save(){Directory.CreateDirectory(Home);File.WriteAllText(FileName+".tmp",JsonSerializer.Serialize(this));File.Move(FileName+".tmp",FileName,true);}
 }
 public static partial class Online {
- static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.13"}}};
+ static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(20),DefaultRequestHeaders={{"User-Agent","SJ-Manager/0.2.14"}}};
  public record Feed(int Schema,Package[] Products);
  public record Result(Package[] Products,string Status,bool OnlineNow){
-  public Package? Update=>Products.FirstOrDefault(x=>x.Name=="SJ-Manager"&&Version.Parse(x.Version)>Version.Parse("0.2.13"));
+  public Package? Update=>Products.FirstOrDefault(x=>x.Name=="SJ-Manager"&&Version.Parse(x.Version)>Version.Parse("0.2.14"));
  }
  const string FeedUrl="https://raw.githubusercontent.com/sunjoo1968-design/sj-update-catalog/main/catalog.json";
  internal static Package[] ReadFeed(byte[] bytes){
@@ -52,9 +52,9 @@ public static partial class Online {
   var data=JsonSerializer.Deserialize<Feed>(bytes)!;
   if(data.Schema!=1)throw new InvalidDataException();
   var index=data.Products.ToDictionary(x=>x.Name);
-  var manager=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.13","0.2.13","SJ-Manager-v0.2.13-OBS33-win64.zip","","");
+  var manager=new Package("SJ-Manager","","","sunjoo1968-design/sj-manager","v0.2.14","0.2.14","SJ-Manager-v0.2.14-OBS33-win64.zip","","");
   return Package.Catalog().Append(manager).Select(seed=>{
-   if(seed.Name==TallyHub.Name&&!index.ContainsKey(seed.Name))return seed;
+   if((seed.Name is TallyHub.Name or TallySetup.BridgeName)&&!index.ContainsKey(seed.Name))return seed;
    var item=index[seed.Name];
    bool ValidHash(string h)=>Regex.IsMatch(h,@"\A[A-F0-9]{64}\z");
    if(item.Repo!=seed.Repo||!Regex.IsMatch(item.Version,@"\A\d+\.\d+\.\d+\z")||!ValidHash(item.Hash)||
@@ -278,15 +278,19 @@ public sealed partial class Engine {
   stream.Position=0;
   using var z=new ZipArchive(stream,ZipArchiveMode.Read);
   Replace(p,temp=>{
+   bool bridge=p.Name==TallySetup.BridgeName;
+   if(bridge&&Directory.Exists(Folder(p)))Copy(Folder(p),temp);
    string prefix="plugins/"+p.Module+"/";long remaining=1024L*1024*1024;
    foreach(var e in z.Entries){
     if(!e.FullName.StartsWith(prefix,StringComparison.Ordinal)||e.FullName.EndsWith('/'))continue;
     var rel=e.FullName[prefix.Length..];
     if(rel.Split('/').Any(x=>x is "." or ".." or ""||x.IndexOfAny(Path.GetInvalidFileNameChars())>=0||x.EndsWith(' ')||x.EndsWith('.'))||(remaining-=e.Length)<0)throw new Exception("잘못된 ZIP 경로 또는 크기");
+    if(bridge&&rel is not ("sj-tally.dll" or "data/manifest.json" or "data/bridge-LICENSE"))throw new InvalidDataException("브리지 구성 오류");
     var dest=Path.GetFullPath(Path.Combine(temp,rel));
     if(!dest.StartsWith(temp+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new Exception("ZIP 경로 오류");
-    Directory.CreateDirectory(Path.GetDirectoryName(dest)!);e.ExtractToFile(dest);
+    Directory.CreateDirectory(Path.GetDirectoryName(dest)!);e.ExtractToFile(dest,bridge);
    }
+   if(bridge&&(p.Dll.Length!=64||new[]{"sj-tally.dll","data/manifest.json","data/bridge-LICENSE"}.Any(n=>z.Entries.Count(e=>e.FullName==prefix+n)!=1)||TallySetup.BridgeVersion(temp)!=Version.Parse(p.Version)))throw new InvalidDataException("브리지 버전 및 파일 확인 필요");
    var dll=Path.Combine(temp,p.Module+".dll");
    if(!File.Exists(dll)||!ValidModule(File.ReadAllBytes(dll)))throw new Exception("유효한 Windows x64 DLL이 아닙니다.");
    if(p.Dll!=""&&Sha(dll)!=p.Dll)throw new Exception("DLL 해시 오류");

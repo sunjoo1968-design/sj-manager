@@ -22,6 +22,7 @@ static class HubChecks {
   Check(Directory.GetDirectories(root,"SJ-Backup-*").Any(d=>File.Exists(Path.Combine(d,files[0]))),"replacement started before lock failure");
   Check(before.All(x=>Engine.Sha(x.Key)==x.Value),"rollback and settings");
   var backup=TallyHub.Update(p,zip,root,v);
+  Check(!TallySetup.Missing(root),"missing firmware folder restored");
   Check(TallyHub.Installed(root).ToString()==p.Version,"version");
   Check(files.All(f=>Engine.Sha(Path.Combine(backup,f))==before[PathOf(f)]),"backup");
   Check(before.Where(x=>!x.Key.EndsWith(".exe")).All(x=>Engine.Sha(x.Key)==x.Value),"all settings byte-identical");

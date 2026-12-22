@@ -117,7 +117,7 @@ public partial class Manager {
   });
  }
  Window Modal(string title,int width=740,int height=600)=>new(){
-  Owner=this,Title=title+"   ·   SunjooAn v0.2.13",Background=Background,Width=width,Height=height,
+  Owner=this,Title=title+"   ·   SunjooAn v0.2.14",Background=Background,Width=width,Height=height,
   MinWidth=660,MinHeight=420,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=FontFamily,FontSize=14
  };
  void Notes(Package p,string current,bool allow,string? title=null){
@@ -161,7 +161,7 @@ public partial class Manager {
    else Browse(p.Link);
   },true);
   go.IsEnabled=!p.Native||allow&&!Engine.Running&&engine.ObsVersion.StartsWith("33.");
-  if(p.Name==TallyHub.Name){history.Visibility=Visibility.Collapsed;go.Visibility=Visibility.Collapsed;}
+  if(p.Name is TallyHub.Name or TallySetup.BridgeName){history.Visibility=Visibility.Collapsed;go.Visibility=Visibility.Collapsed;}
   var buttons=Pair(history,Line(Btn("GitHub 열기",()=>Browse(p.Link)),Btn("닫기",()=>w.Close()),go));
   DockPanel.SetDock(buttons,Dock.Bottom);panel.Children.Add(buttons);panel.Children.Add(scrollbox);
   w.Content=panel;w.ShowDialog();
