@@ -117,7 +117,7 @@ public partial class Manager {
   });
  }
  Window Modal(string title,int width=740,int height=600)=>new(){
-  Owner=this,Title=title+"   ·   SunjooAn v0.2.12",Background=Background,Width=width,Height=height,
+  Owner=this,Title=title+"   ·   SunjooAn v0.2.13",Background=Background,Width=width,Height=height,
   MinWidth=660,MinHeight=420,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=FontFamily,FontSize=14
  };
  void Notes(Package p,string current,bool allow,string? title=null){

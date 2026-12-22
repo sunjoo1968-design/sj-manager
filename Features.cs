@@ -74,7 +74,7 @@ public sealed partial class Engine {
    return Version.Parse(json.RootElement.GetProperty("Version").GetString()!).ToString(3);
   }catch(FileNotFoundException){return "—";}catch(DirectoryNotFoundException){return "—";}catch{return "미확인";}
  }
- public bool MenuOld=>Registered&&FileVersionInfo.GetVersionInfo(Path.Combine(Menu,"data","SJ-Manager.exe")).FileVersion is string v&&Version.TryParse(v,out var ver)&&ver<new Version(0,2,12,0);
+ public bool MenuOld=>Registered&&FileVersionInfo.GetVersionInfo(Path.Combine(Menu,"data","SJ-Manager.exe")).FileVersion is string v&&Version.TryParse(v,out var ver)&&ver<new Version(0,2,13,0);
  void Idle(){
   if(Running||!ObsVersion.StartsWith("33."))throw new Exception("OBS 33 경로를 확인하고 OBS를 종료하세요.");
  }

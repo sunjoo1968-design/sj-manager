@@ -77,7 +77,7 @@ internal static class TallyHub {
 }
 
 public partial class Manager {
- void HubPanel(StackPanel list,List<string>? report=null){
+ void HubPanel(List<string>? report=null){
   var p=Target(stable.Single(x=>x.Name==TallyHub.Name));
   var root=string.IsNullOrEmpty(pref.TallyRoot)?TallySetup.DefaultRoot:pref.TallyRoot;
   Version? v=null;
@@ -132,23 +132,26 @@ public partial class Manager {
    download.IsEnabled=p.Hash.Length==64;
    download.ToolTip="허브와 OBS 브리지가 포함된 통합 ZIP 저장";
    QuickButton(controls,"변경내역",()=>Notes(p,cur,false,name));
-   var row=Row(Text(""),Text(name,14,White,true),Text(cur,13,Gray),Text(p.Version),Text(status,13,ok?Green:Gold,true),controls);
-   row.ToolTip=detail+"\n"+path;
-   list.Children.Add(row);
-   if(report!=null||blocked)list.Children.Add(Text(detail+" · "+path,12,blocked?Gold:Gray));
+   var label=version==null?status:"설치 "+cur+(ok?"":"   ·   "+status);
+   ProductCard(isBridge?"SJ-Tally   ·   OBS 브리지":"SJ-Tally   ·   Hub",label,p.Version,ok,controls,
+    detail+"\n"+path,report!=null||blocked?detail+" · "+path:null);
   }
   Component(false,TallyHub.Name,v,root);
   Component(true,"SJ-Tally OBS 브리지",bridge,info.Path);
-  if(report!=null){Add(Box(list,Pane,5));return;}
+  if(report!=null)return;
   var folders=Line();
-  QuickButton(folders,v==null?"기존 허브 연결":"허브 폴더 변경",()=>{
+  QuickButton(folders,v==null?"기존 연결":"폴더 변경",()=>{
    var dlg=new OpenFolderDialog{Title="기존 실행 파일 두 개가 있는 허브 폴더 선택"};
    if(dlg.ShowDialog(this)==true)LinkHub(dlg.FolderName);
   });
   if(v!=null)QuickButton(folders,"폴더 열기",()=>OpenDirectory(root));
-  else if(TallySetup.Vacant(root))QuickButton(folders,"지정 경로 설치",()=>{
+  else if(TallySetup.Vacant(root))QuickButton(folders,"경로 설치",()=>{
    if(Confirm($"허브 설치 위치\n{root}\n이 경로에 설치할까요?"))InstallTally(root,false,p);
   });
-  list.Children.Add(Pair(Text("SJ-Tally 허브 경로   ·   "+root,12,Gray),folders));
+  var pathLabel=Text("Hub 경로   ·   "+root,13,Gray);
+  pathLabel.TextWrapping=System.Windows.TextWrapping.NoWrap;
+  pathLabel.TextTrimming=System.Windows.TextTrimming.CharacterEllipsis;
+  pathLabel.ToolTip=root;
+  Add(Box(Pair(pathLabel,folders),"#23334B",12));
  }
 }

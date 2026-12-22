@@ -29,10 +29,35 @@ static class SetupChecks {
    var window=new Manager(root);
    const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
    ((Preferences)typeof(Manager).GetField("pref",flags)!.GetValue(window)!).TallyRoot=hub;
-   var list=new StackPanel();
-   typeof(Manager).GetMethod("HubPanel",flags)!.Invoke(window,[list,null]);
-   var rows=list.Children.OfType<Grid>().ToArray();
-   Assert(rows.Length==2&&rows.All(row=>row.Children.OfType<StackPanel>().Single().Children.Cast<Button>().Select(b=>b.Content.ToString()).SequenceEqual(new[]{"재설치","다운로드","변경내역"})),"WPF Tally rows and button order");
+   var list=(StackPanel)typeof(Manager).GetField("body",flags)!.GetValue(window)!;
+   if(args.Length>6){
+    var feed=(Dictionary<string,Package>)typeof(Manager).GetField("online",flags)!.GetValue(window)!;
+    foreach(var item in Online.ReadFeed(File.ReadAllBytes(args[6])))feed[item.Name]=item;
+   }
+   list.Children.Clear();
+   typeof(Manager).GetMethod("DeckPanel",flags)!.Invoke(window,null);
+   typeof(Manager).GetMethod("HubPanel",flags)!.Invoke(window,[null]);
+   var cards=list.Children.Cast<Border>().ToArray();
+   var groups=cards.Select(card=>((StackPanel)((DockPanel)card.Child).Children[0]).Children.Cast<Button>().ToArray()).ToArray();
+   Assert(cards.Length==4&&cards.All(c=>c.Background.ToString()==cards[0].Background.ToString()&&c.Padding==cards[0].Padding),"Stream Deck card style");
+   Assert(groups.Skip(1).Take(2).All(g=>g.Select(b=>b.Content.ToString()).SequenceEqual(new[]{"재설치","다운로드","변경내역"}))&&groups[3].Select(b=>b.Content.ToString()).SequenceEqual(new[]{"폴더 변경","폴더 열기"}),"Tally card actions");
+   foreach(int width in new[]{650,860}){
+    list.Measure(new System.Windows.Size(width,double.PositiveInfinity));
+    list.Arrange(new System.Windows.Rect(0,0,width,list.DesiredSize.Height));
+    var reference=groups[0][2];
+    double Left(Button b)=>b.TranslatePoint(new System.Windows.Point(),list).X;
+    foreach(var group in groups.Skip(1))
+     for(int i=1;i<=group.Length;i++)
+      Assert(group[^i].RenderSize==reference.RenderSize&&reference.ActualWidth>0&&Math.Abs(Left(group[^i])-Left(groups[0][^i]))<0.1,"button size and alignment "+width);
+   }
+   if(args.Length>5){
+    ((TextBlock)((DockPanel)cards[3].Child).Children[1]).Text="Hub 경로   ·   "+(args.Length>7?args[7]:hub);
+    list.UpdateLayout();
+    var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(1075,(int)Math.Ceiling(list.ActualHeight*1.25),120,120,System.Windows.Media.PixelFormats.Pbgra32);
+    bmp.Render(list);
+    var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+    using var output=File.Create(args[5]);png.Save(output);
+   }
    window.Close();
    var saved=new Dictionary<string,string>();
    foreach(var file in new[]{"wifi-tally.json","vtally-web-options.json","custom.ini","firmware/user.bin"}){
